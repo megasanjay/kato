@@ -228,14 +228,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex justify-end p-3">
+  <div class="flex justify-end">
     <div class="space-y-1">
       <div class="flex justify-end">
         <UTooltip
           :text="`${statsText.remaining} ${currentIntervalUnit} remaining · ${statsText.percentage}% complete`"
           mode="hover"
         >
-          <p class="cursor-help text-right text-[8px] text-white/35">
+          <p class="text-fg/50 cursor-help text-right text-[10px] tabular-nums">
             {{ statsText.p }}/{{ statsText.t }} - {{ statsText.percentage }}%
           </p>
         </UTooltip>
@@ -252,9 +252,9 @@ onBeforeUnmount(() => {
         <div
           v-for="(point, index) in currentIntervalPointsPerInterval"
           :key="`${point}-${index}`"
-          class="mt-[2px] ml-[2px] flex h-[4px] w-[4px] origin-bottom items-center justify-center rounded-none border border-white/10 bg-white/5 text-xs transition-all duration-300 ease-in-out"
+          class="border-fg/10 bg-fg/5 mt-[2px] ml-[2px] flex h-[4px] w-[4px] origin-bottom items-center justify-center rounded-none border text-xs transition-all duration-300 ease-in-out"
           :class="{
-            'border-white/75 bg-white/30': index === cursorIndex,
+            'border-fg/75 bg-fg/30': index === cursorIndex,
             'cursor-blink':
               currentIntervalLabel !== 'minute' && index === cursorIndex, // Emphasize the cursor for non-minute and non-hour intervals
           }"

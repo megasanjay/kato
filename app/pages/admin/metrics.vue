@@ -21,7 +21,7 @@ type MetricsResponse = {
   wallpapers: {
     today: number;
     upcoming: number;
-    outlined: number;
+    lightMode: number;
   };
   rss: {
     feeds: number;
@@ -92,31 +92,33 @@ const generatedAtLabel = computed(() => {
 </script>
 
 <template>
-  <div class="relative h-full overflow-y-auto px-5 py-6 md:px-8 md:py-8">
-    <div class="mx-auto w-full max-w-7xl space-y-5">
+  <div class="space-y-6">
+    <UPageHeader title="Metrics" description="Usage across Kato at a glance.">
+      <template v-if="metrics" #links>
+        <span class="text-muted text-sm">Updated {{ generatedAtLabel }}</span>
+      </template>
+    </UPageHeader>
+
+    <div class="space-y-6">
       <div
         v-if="status === 'pending' && !metrics"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         Loading metrics...
       </div>
 
       <div
         v-else-if="!metrics"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         No metrics available.
       </div>
 
       <template v-else>
-        <div
-          class="rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white/70 backdrop-blur-sm"
-        >
-          Updated: {{ generatedAtLabel }}
-        </div>
-
         <UCard title="Overall Metrics">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay title="Users" :content="metrics.totals.users" />
 
             <DataDisplay title="Admins" :content="metrics.totals.adminUsers" />
@@ -138,7 +140,9 @@ const generatedAtLabel = computed(() => {
         </UCard>
 
         <UCard title="Wallpaper Metrics">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay
               title="Generated Today"
               :content="metrics.wallpapers.today"
@@ -150,14 +154,16 @@ const generatedAtLabel = computed(() => {
             />
 
             <DataDisplay
-              title="With Text Outline"
-              :content="metrics.wallpapers.outlined"
+              title="Light Mode"
+              :content="metrics.wallpapers.lightMode"
             />
           </div>
         </UCard>
 
         <UCard title="RSS Metrics">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay title="Feeds" :content="metrics.rss.feeds" />
 
             <DataDisplay
@@ -195,7 +201,9 @@ const generatedAtLabel = computed(() => {
         </UCard>
 
         <UCard title="Usage Limits">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay
               title="Per-user Item Limit"
               :content="metrics.limits.itemLimit"
@@ -219,7 +227,9 @@ const generatedAtLabel = computed(() => {
         </UCard>
 
         <UCard title="Max Usage % (Any Single User)">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay
               title="Todos"
               :content="metrics.limits.maxUsagePercent.todos + '%'"
@@ -238,7 +248,9 @@ const generatedAtLabel = computed(() => {
         </UCard>
 
         <UCard title="Average Per User">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay
               title="Todos"
               :content="metrics.limits.averagePerUser.todos"

@@ -115,30 +115,32 @@ const addFeed = async () => {
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="mt-2 ml-1 text-sm text-white/20">
+    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
       This feature is only available to logged-in users. <br />
       Please
       <NuxtLink
         to="/login"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >log in</NuxtLink
       >
       or
       <NuxtLink
         to="/signup"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >sign up</NuxtLink
       >
       for access to this feature!
     </p>
 
-    <div v-else class="flex flex-col gap-4">
-      <div class="flex items-center justify-between gap-3">
-        <p class="text-sm text-white/25">Latest from your RSS feeds...</p>
+    <div v-else class="flex flex-col gap-3">
+      <div
+        class="border-fg/15 flex items-center justify-between gap-3 border-b pb-2"
+      >
+        <p class="text-fg/45 text-sm">Latest from your RSS feeds...</p>
 
         <button
           type="button"
-          class="cursor-pointer text-white/30 transition-colors hover:text-white/60"
+          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors"
           @click="openModal"
         >
           <UIcon name="i-lucide-plus" class="size-4" />
@@ -147,16 +149,14 @@ const addFeed = async () => {
 
       <UModal v-model:open="isModalOpen" title="Add RSS feed">
         <template #body>
-          <div class="space-y-1">
-            <label class="text-xs tracking-[0.16em] text-white/25 uppercase">
-              Feed URL
-            </label>
+          <div class="space-y-1.5">
+            <label class="text-toned text-xs font-medium"> Feed URL </label>
 
             <input
               v-model="feedUrl"
               type="url"
               placeholder="https://example.com/feed.xml"
-              class="w-full border-b border-white/10 bg-transparent pb-2 text-sm text-white/70 placeholder-white/40 transition-colors outline-none focus:border-white/30"
+              class="bg-default text-highlighted placeholder:text-dimmed ring-default focus:ring-inverted/20 w-full rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
               @keydown.enter="addFeed"
             />
           </div>
@@ -166,7 +166,7 @@ const addFeed = async () => {
           <div class="flex w-full items-center justify-between gap-3">
             <button
               type="button"
-              class="text-sm text-white/25 transition-colors hover:text-white/55"
+              class="text-toned hover:bg-elevated hover:text-highlighted rounded-lg px-3 py-1.5 text-sm font-medium transition-colors"
               @click="closeModal"
             >
               Cancel
@@ -174,7 +174,7 @@ const addFeed = async () => {
 
             <button
               type="button"
-              class="text-sm text-white/40 transition-colors hover:text-white/70 disabled:cursor-not-allowed disabled:opacity-30"
+              class="bg-inverted text-inverted hover:bg-inverted/80 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40"
               :disabled="isAdding || !feedUrl.trim()"
               @click="addFeed"
             >
@@ -184,11 +184,11 @@ const addFeed = async () => {
         </template>
       </UModal>
 
-      <p v-if="items.length === 0" class="text-sm text-white/20">
+      <p v-if="items.length === 0" class="text-fg/40 text-sm">
         No items found yet. Press + to subscribe to a feed.
       </p>
 
-      <div v-else class="flex flex-col gap-1.5">
+      <ul v-else class="flex flex-col gap-3">
         <li v-for="item in items" :key="item.id" class="group/item list-none">
           <a
             :href="item.link || '#'"
@@ -198,22 +198,22 @@ const addFeed = async () => {
           >
             <div class="min-w-0">
               <p
-                class="truncate text-sm text-white/70 transition-colors group-hover/item:text-white/85"
+                class="text-fg/85 group-hover/item:text-fg/85 truncate text-sm transition-colors"
               >
                 {{ item.title || "(untitled)" }}
               </p>
 
-              <p class="truncate text-xs text-white/40">
+              <p class="text-fg/60 truncate text-xs">
                 {{ item.feedTitle || feedHostname(item.feedUrl) }}
               </p>
             </div>
 
-            <p class="shrink-0 text-[11px] text-white/20">
+            <p class="text-fg/40 shrink-0 text-[11px]">
               {{ formatDate(item.pubDate) }}
             </p>
           </a>
         </li>
-      </div>
+      </ul>
     </div>
   </div>
 </template>

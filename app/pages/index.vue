@@ -35,7 +35,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="fast-fade-blur" appear mode="out-in">
-      <div class="bottom-right flex flex-col items-end justify-end">
+      <div class="bottom-right flex flex-col items-end justify-end gap-2">
         <MainStaticCountdown />
 
         <MainNavigationButtons />
@@ -51,6 +51,12 @@ onBeforeUnmount(() => {
   grid-template-rows: repeat(12, 1fr);
   grid-column-gap: 0px;
   grid-row-gap: 0px;
+}
+
+.bottom-left,
+.bottom-right {
+  /* Keeps translucent text legible on bright wallpapers. */
+  text-shadow: 0 1px 2px var(--wallpaper-shadow);
 }
 
 .bottom-left {

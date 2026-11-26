@@ -23,8 +23,11 @@ model Background {
     date  String
     theme String
 
-    addTextStroke Boolean @default(false)
     blurhash      String
+    // Color mode Kato uses while this wallpaper is shown: "light" for bright
+    // photos (dark text), "dark" for darker photos (white text). Computed from
+    // the blurhash when the wallpaper is fetched; null = not yet analyzed.
+    colorMode     String?
 
     imageID     String @unique
     url         String

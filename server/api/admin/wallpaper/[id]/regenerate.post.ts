@@ -155,7 +155,6 @@ export default defineEventHandler(async (event) => {
       id: true,
       date: true,
       imageID: true,
-      addTextStroke: true,
     },
   });
 
@@ -208,7 +207,7 @@ export default defineEventHandler(async (event) => {
       city: details.location?.city || "Unknown",
       country: details.location?.country || "Unknown",
       blurhash: replacementPhoto.blur_hash ?? "",
-      addTextStroke: currentWallpaper.addTextStroke,
+      colorMode: getWallpaperColorMode(replacementPhoto.blur_hash),
     },
     select: {
       id: true,
@@ -221,7 +220,7 @@ export default defineEventHandler(async (event) => {
       portfolioUrl: true,
       city: true,
       country: true,
-      addTextStroke: true,
+      colorMode: true,
       createdAt: true,
     },
   });

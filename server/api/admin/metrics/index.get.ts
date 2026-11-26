@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     countdownsCount,
     upcomingWallpapersCount,
     todayWallpapersCount,
-    outlinedWallpapersCount,
+    lightModeWallpapersCount,
     rssFeedsCount,
     rssSubscriptionsCount,
     rssItemsCount,
@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
     prisma.countdown.count(),
     prisma.background.count({ where: { date: { gt: today } } }),
     prisma.background.count({ where: { date: today } }),
-    prisma.background.count({ where: { addTextStroke: true } }),
+    prisma.background.count({ where: { colorMode: "light" } }),
     prisma.rssFeed.count(),
     prisma.userRssFeed.count(),
     prisma.rssFeedItem.count(),
@@ -113,7 +113,7 @@ export default defineEventHandler(async (event) => {
     wallpapers: {
       today: todayWallpapersCount,
       upcoming: upcomingWallpapersCount,
-      outlined: outlinedWallpapersCount,
+      lightMode: lightModeWallpapersCount,
     },
     rss: {
       feeds: rssFeedsCount,

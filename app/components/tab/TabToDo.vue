@@ -156,31 +156,31 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="mt-2 ml-1 text-sm text-white/20">
+    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
       This feature is only available to logged-in users. <br />
       Please
       <NuxtLink
         to="/login"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >log in</NuxtLink
       >
       or
       <NuxtLink
         to="/signup"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >sign up</NuxtLink
       >
       for access to this feature!
     </p>
 
-    <div v-else class="flex flex-col gap-1">
-      <div class="flex items-center gap-2">
+    <div v-else class="flex flex-col gap-3">
+      <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
         <input
           v-model="newContent"
           type="text"
           placeholder="Add a task..."
           :maxlength="TODO_MAX_LENGTH"
-          class="flex-1 bg-transparent text-sm text-white/70 placeholder-white/50 outline-none disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding"
           @keydown="onInputKeydown"
         />
@@ -188,13 +188,13 @@ const onInputKeydown = (e: KeyboardEvent) => {
         <span
           v-if="newContent.length > 0"
           class="text-xs transition-colors"
-          :class="todoAtLimit ? 'text-red-400/70' : 'text-white/25'"
+          :class="todoAtLimit ? 'text-red-400/70' : 'text-fg/45'"
           >{{ todoCharCount }}/{{ TODO_MAX_LENGTH }}</span
         >
 
         <button
           type="button"
-          class="cursor-pointer text-white/30 transition-colors hover:text-white/60 disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newContent.trim()"
           @click="addTodo"
         >
@@ -207,7 +207,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         >
           <button
             type="button"
-            class="cursor-pointer text-white/30 transition-colors hover:text-white/60 disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="
               isClearingCompleted || !todos.some((todo) => todo.isCompleted)
             "
@@ -221,7 +221,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
       <TransitionGroup
         name="todo-item"
         tag="ul"
-        class="relative flex flex-col gap-1"
+        class="relative flex flex-col gap-2"
       >
         <li
           v-for="todo in todos"
@@ -233,30 +233,28 @@ const onInputKeydown = (e: KeyboardEvent) => {
             class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors"
             :class="
               todo.isCompleted
-                ? 'border-white/40 bg-white/20'
-                : 'border-white/20 hover:border-white/40'
+                ? 'border-fg/40 bg-fg/20'
+                : 'border-fg/20 hover:border-fg/40'
             "
             @click="toggleTodo(todo)"
           >
             <UIcon
               v-if="todo.isCompleted"
               name="i-lucide-check"
-              class="size-2.5 text-white/60"
+              class="text-fg/80 size-2.5"
             />
           </button>
 
           <span
             class="flex-1 text-sm transition-colors"
-            :class="
-              todo.isCompleted ? 'text-white/25 line-through' : 'text-white/60'
-            "
+            :class="todo.isCompleted ? 'text-fg/45 line-through' : 'text-fg/80'"
           >
             {{ todo.content }}
           </span>
 
           <button
             type="button"
-            class="text-white/0 transition-colors group-hover/item:text-white/25 hover:!text-white/50"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 transition-colors"
             @click="deleteTodo(todo.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />
@@ -264,7 +262,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         </li>
       </TransitionGroup>
 
-      <p v-if="todos.length === 0" class="text-sm text-white/25">
+      <p v-if="todos.length === 0" class="text-fg/45 text-sm">
         You've caught up with all your tasks!
       </p>
     </div>

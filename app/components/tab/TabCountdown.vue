@@ -417,30 +417,32 @@ watch(
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="mt-2 ml-1 text-sm text-white/20">
+    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
       This feature is only available to logged-in users. <br />
       Please
       <NuxtLink
         to="/login"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >log in</NuxtLink
       >
       or
       <NuxtLink
         to="/signup"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >sign up</NuxtLink
       >
       for access to this feature!
     </p>
 
     <div v-else class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-3">
-        <p class="text-sm text-white/25">Add an event to track...</p>
+      <div
+        class="border-fg/15 flex items-center justify-between gap-3 border-b pb-2"
+      >
+        <p class="text-fg/45 text-sm">Add an event to track...</p>
 
         <button
           type="button"
-          class="cursor-pointer text-white/30 transition-colors hover:text-white/60 disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="countdowns.length >= ITEM_LIMIT"
           @click="openCreateModal"
         >
@@ -453,11 +455,9 @@ watch(
         :title="editingId ? 'Edit countdown' : 'Add countdown'"
       >
         <template #body>
-          <div class="space-y-4">
-            <div class="space-y-1">
-              <label class="text-xs tracking-[0.16em] text-white/25 uppercase">
-                Title
-              </label>
+          <div class="space-y-5">
+            <div class="space-y-1.5">
+              <label class="text-toned text-xs font-medium"> Title </label>
 
               <div class="relative">
                 <input
@@ -465,40 +465,40 @@ watch(
                   type="text"
                   placeholder="Anniversary"
                   :maxlength="TITLE_MAX_LENGTH"
-                  class="w-full border-b border-white/10 bg-transparent pb-2 text-sm text-white/70 placeholder-white/40 transition-colors outline-none focus:border-white/30"
+                  class="bg-default text-highlighted placeholder:text-dimmed ring-default focus:ring-inverted/20 w-full rounded-lg px-3 py-2 pr-16 text-sm ring transition outline-none focus:ring-2"
                 />
 
                 <span
                   v-if="form.title.length > 0"
-                  class="absolute right-0 bottom-2 text-xs transition-colors"
-                  :class="titleAtLimit ? 'text-red-400/70' : 'text-white/25'"
+                  class="absolute top-1/2 right-3 -translate-y-1/2 text-xs transition-colors"
+                  :class="titleAtLimit ? 'text-error' : 'text-dimmed'"
                 >
                   {{ titleCharCount }}/{{ TITLE_MAX_LENGTH }}
                 </span>
               </div>
             </div>
 
-            <div class="space-y-1">
-              <label class="text-xs tracking-[0.16em] text-white/25 uppercase">
+            <div class="space-y-1.5">
+              <label class="text-toned text-xs font-medium">
                 Target date
               </label>
 
               <input
                 v-model="form.targetDate"
                 type="datetime-local"
-                class="w-full border-b border-white/10 bg-transparent pb-2 text-sm text-white/70 transition-colors outline-none focus:border-white/30"
+                class="bg-default text-highlighted ring-default focus:ring-inverted/20 w-full rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
               />
             </div>
 
             <label
-              class="flex items-center justify-between gap-3 text-sm text-white/55"
+              class="text-default flex items-center justify-between gap-3 text-sm font-medium"
             >
               <span>Recurring</span>
 
               <input
                 v-model="form.recurring"
                 type="checkbox"
-                class="size-4 rounded border border-white/20 bg-transparent accent-white/60"
+                class="size-4 rounded accent-(--ui-text-highlighted)"
               />
             </label>
 
@@ -508,7 +508,7 @@ watch(
             >
               <select
                 v-model="form.recurrenceUnit"
-                class="border-b border-white/10 bg-transparent pb-2 text-sm text-white/70 transition-colors outline-none focus:border-white/30"
+                class="bg-default text-highlighted ring-default focus:ring-inverted/20 rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
               >
                 <option value="day">Day</option>
 
@@ -524,7 +524,7 @@ watch(
                 type="number"
                 :min="limits.countdown.recurrenceMin"
                 :max="limits.countdown.recurrenceMax"
-                class="border-b border-white/10 bg-transparent pb-2 text-sm text-white/70 transition-colors outline-none focus:border-white/30"
+                class="bg-default text-highlighted ring-default focus:ring-inverted/20 rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
               />
             </div>
           </div>
@@ -534,16 +534,15 @@ watch(
           <div class="flex w-full items-center justify-between gap-3">
             <UButton
               label="Cancel"
-              color="error"
-              variant="subtle"
-              icon="material-symbols:close"
+              color="neutral"
+              variant="ghost"
               @click="closeModal"
             />
 
             <UButton
               :label="editingId ? 'Save changes' : 'Add countdown'"
-              color="success"
-              variant="soft"
+              color="neutral"
+              variant="solid"
               :loading="isSaving"
               :disabled="isSaving || !form.title.trim() || !form.targetDate"
               icon="material-symbols:check"
@@ -569,15 +568,15 @@ watch(
             class="min-w-0 flex-1 cursor-pointer text-left"
             @click="openEditModal(countdown)"
           >
-            <div class="mb-1 flex items-baseline justify-between gap-3">
+            <div class="flex items-baseline justify-between gap-3">
               <div class="min-w-0">
                 <p
-                  class="truncate text-sm text-white/60 transition-colors group-hover/item:text-white/80"
+                  class="text-fg/80 group-hover/item:text-fg/95 truncate text-sm transition-colors"
                 >
                   {{ countdown.title }}
                 </p>
 
-                <p class="text-xs text-white/30">
+                <p class="text-fg/50 text-xs">
                   {{ countdown.remainingLabel }}
                   <span v-if="countdown.recurringLabel">
                     · {{ countdown.recurringLabel }}
@@ -585,7 +584,7 @@ watch(
                 </p>
               </div>
 
-              <p class="shrink-0 text-[11px] text-white/20">
+              <p class="text-fg/40 shrink-0 text-[11px]">
                 {{ countdown.nextTargetAt.toLocaleDateString() }}
               </p>
             </div>
@@ -593,7 +592,7 @@ watch(
 
           <button
             type="button"
-            class="mt-1 shrink-0 cursor-pointer text-white/0 transition-colors group-hover/item:text-white/25 hover:!text-white/50"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 mt-1 shrink-0 cursor-pointer transition-colors"
             @click="deleteCountdown(countdown.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />

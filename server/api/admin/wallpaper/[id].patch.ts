@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const schema = z.object({
-  addTextStroke: z.boolean(),
+  colorMode: z.enum(WALLPAPER_COLOR_MODES),
 });
 
 export default defineEventHandler(async (event) => {
@@ -26,10 +26,12 @@ export default defineEventHandler(async (event) => {
 
   return prisma.background.update({
     where: { id },
-    data: { addTextStroke: body.addTextStroke },
+    data: {
+      colorMode: body.colorMode,
+    },
     select: {
       id: true,
-      addTextStroke: true,
+      colorMode: true,
     },
   });
 });

@@ -78,29 +78,39 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div
-    class="relative flex min-h-screen items-center justify-center overflow-hidden"
+    class="relative flex h-full items-center justify-center overflow-y-auto px-4 py-16"
   >
     <UButton
       icon="i-heroicons-home"
       label="Home"
       to="/"
       color="neutral"
-      variant="ghost"
-      class="absolute top-4"
+      variant="outline"
+      class="bg-default/80 absolute top-5 left-1/2 -translate-x-1/2 backdrop-blur-xl"
     />
 
     <UCard
-      class="w-full max-w-sm bg-white/55 backdrop-blur dark:bg-neutral-900/60"
+      class="bg-default/90 w-full max-w-sm shadow-2xl"
+      :ui="{ body: 'p-6 sm:p-8', footer: 'px-6 py-4 sm:px-8 bg-elevated/50' }"
     >
-      <div class="w-full max-w-sm px-4 py-5 sm:p-6">
-        <div class="flex flex-col items-center justify-center">
-          <Icon name="line-md:log-in" :size="40" />
+      <div class="w-full">
+        <div class="flex flex-col items-center justify-center text-center">
+          <div
+            class="bg-inverted text-inverted mb-4 flex size-12 items-center justify-center rounded-xl"
+          >
+            <Icon name="line-md:log-in" :size="24" />
+          </div>
 
-          <h2 class="my-1 text-2xl font-bold">Welcome back</h2>
+          <h2 class="text-highlighted text-2xl font-semibold tracking-tight">
+            Welcome back
+          </h2>
 
-          <p class="font-medium text-slate-600 dark:text-slate-400">
+          <p class="text-muted mt-1.5 text-sm">
             Don't have an account?
-            <NuxtLink to="/signup" class="text-primary-500 font-medium">
+            <NuxtLink
+              to="/signup"
+              class="text-highlighted font-medium underline-offset-4 hover:underline"
+            >
               Sign up
             </NuxtLink>
           </p>
@@ -109,18 +119,18 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <UForm
           :schema="schema"
           :state="state"
-          class="mt-6 space-y-4"
+          class="mt-8 space-y-5"
           @submit="onSubmit"
         >
           <UFormField label="Username" name="username">
-            <UInput v-model="state.username" type="text" />
+            <UInput v-model="state.username" type="text" size="lg" />
           </UFormField>
 
           <UFormField label="Password" name="password">
             <template #hint>
               <NuxtLink
                 to="/forgot-password"
-                class="font-medium text-sky-500 hover:underline"
+                class="text-muted hover:text-highlighted text-xs font-medium underline-offset-4 hover:underline"
               >
                 Forgot your password?
               </NuxtLink>
@@ -129,12 +139,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             <UInput
               v-model="state.password"
               :type="showPassword ? 'text' : 'password'"
+              size="lg"
             >
               <template #trailing>
                 <Icon
                   name="solar:eye-linear"
                   size="16"
-                  class="cursor-pointer text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                  class="text-dimmed hover:text-default cursor-pointer transition-colors"
                   @mousedown="showPassword = true"
                   @mouseup="showPassword = false"
                 />
@@ -144,7 +155,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
           <UButton
             type="submit"
-            class="flex w-full justify-center"
+            size="lg"
+            class="mt-2 flex w-full justify-center"
             :loading="loading"
           >
             <template #trailing>
@@ -156,9 +168,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </div>
 
       <template #footer>
-        <p class="text-center text-sm">
+        <p class="text-muted text-center text-xs">
           By signing in, you agree to our
-          <NuxtLink to="/terms" class="text-primary-500 text-sm font-medium">
+          <NuxtLink
+            to="/terms"
+            class="text-default font-medium underline-offset-4 hover:underline"
+          >
             Terms of Service
           </NuxtLink>
           .

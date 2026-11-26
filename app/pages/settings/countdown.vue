@@ -148,19 +148,22 @@ const saveInterval = async (value: string) => {
 </script>
 
 <template>
-  <div class="space-y-5 pb-6">
+  <div class="space-y-6">
     <UPageHeader
       title="Countdown Settings"
       description="Set the static interval used by the always-on countdown widget."
     />
 
     <UCard title="Static Interval">
-      <div v-if="status === 'pending' && !data" class="py-4">
+      <div
+        v-if="status === 'pending' && !data"
+        class="text-muted py-6 text-center text-sm"
+      >
         Loading countdown settings...
       </div>
 
-      <div v-else class="space-y-4">
-        <p class=" ">
+      <div v-else class="space-y-5">
+        <p class="text-toned text-sm">
           Choose one setting that tracks your progress throughout the day, week,
           month, or year. The countdown widget will update at regular intervals
           based on your selection.
@@ -169,7 +172,7 @@ const saveInterval = async (value: string) => {
         <URadioGroup
           v-model="selectedInterval"
           variant="card"
-          color="secondary"
+          color="neutral"
           :items="intervalItems"
           @update:model-value="(value) => saveInterval(value as string)"
         />

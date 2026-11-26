@@ -29,7 +29,7 @@ const activeTab = computed({
     <div
       class="absolute top-full left-0 z-10 w-full pt-2 opacity-0 transition-opacity duration-300 hover:pointer-events-auto hover:opacity-100"
     >
-      <div class="w-full border-b border-white/20" />
+      <div class="border-fg/20 w-full border-b" />
 
       <div class="mt-2 flex items-start justify-start">
         <UTooltip
@@ -44,8 +44,8 @@ const activeTab = computed({
             class="cursor-pointer border-b-2 px-2 py-1 transition-colors"
             :class="
               activeTab === item.value
-                ? 'border-white/40 text-white/60'
-                : 'border-transparent text-white/30 hover:text-white/50'
+                ? 'border-fg/40 text-fg/80'
+                : 'text-fg/50 hover:text-fg/70 border-transparent'
             "
             @click="activeTab = item.value"
           >

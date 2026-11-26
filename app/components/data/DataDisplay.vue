@@ -20,10 +20,17 @@ const hasContent = computed(
 </script>
 
 <template>
-  <div>
-    <h3 class="text-lg font-semibold">{{ title }}</h3>
+  <div class="min-w-0 space-y-1">
+    <p class="text-muted truncate text-xs font-medium tracking-wide uppercase">
+      {{ title }}
+    </p>
 
-    <p v-if="hasContent" class="pl-1 text-lg">{{ content }}</p>
+    <p
+      v-if="hasContent"
+      class="text-highlighted text-2xl font-semibold tracking-tight tabular-nums"
+    >
+      {{ content }}
+    </p>
 
     <slot v-else />
   </div>

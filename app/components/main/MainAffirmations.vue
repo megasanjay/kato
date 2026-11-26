@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
       <p
         v-if="showGreeting"
         key="greeting"
-        class="text-left text-2xl font-bold text-slate-100 md:text-5xl"
+        class="text-fg text-left text-2xl font-bold md:text-5xl"
       >
         {{ greeting }}
       </p>
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
       <p
         v-else
         key="affirmation"
-        class="text-left font-bold text-slate-100 drop-shadow-xl"
+        class="text-fg text-left font-bold"
         :class="{
           'text-2xl md:text-4xl': affirmation.length > 50,
           'text-2xl md:text-5xl': affirmation.length <= 50,
@@ -108,16 +108,16 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="fast-fade-blur" appear>
-      <p v-if="!loggedIn" class="mt-2 ml-1 text-sm text-white/50">
+      <p v-if="!loggedIn" class="text-fg/50 mt-2 ml-1 text-sm">
         <NuxtLink
           to="/login"
-          class="underline underline-offset-2 transition-colors hover:text-white/80"
+          class="hover:text-fg/80 underline underline-offset-2 transition-colors"
           >Log in</NuxtLink
         >
         or
         <NuxtLink
           to="/signup"
-          class="underline underline-offset-2 transition-colors hover:text-white/80"
+          class="hover:text-fg/80 underline underline-offset-2 transition-colors"
           >sign up</NuxtLink
         >
         for a more personalized experience.

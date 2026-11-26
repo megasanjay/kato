@@ -4,6 +4,7 @@ import { PrismaClient } from "../shared/generated/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import imageThemes from "../app/assets/data/imageThemes.json";
+import { getWallpaperColorMode } from "../shared/utils/wallpaperColorMode";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -131,11 +132,33 @@ const generateImage = async (searchDate: string) => {
         url: `${photo.urls.raw}&auto=format`,
         unsplashUrl: photo.links.html,
         blurhash: photo.blur_hash ?? "",
+        colorMode: getWallpaperColorMode(photo.blur_hash),
       },
     });
 
-    console.log(`Saved image ${photo.id} for ${searchDate}`);
+    console.log(
+      `Saved image ${photo.id} for ${searchDate} (${getWallpaperColorMode(photo.blur_hash)} color mode)`,
+    );
     break;
+  }
+};
+
+// Analyzes wallpapers saved before the colorMode column existed.
+const backfillColorModes = async () => {
+  const pending = await prisma.background.findMany({
+    where: { colorMode: null },
+    select: { id: true, date: true, blurhash: true },
+  });
+
+  for (const wallpaper of pending) {
+    const colorMode = getWallpaperColorMode(wallpaper.blurhash);
+
+    await prisma.background.update({
+      where: { id: wallpaper.id },
+      data: { colorMode },
+    });
+
+    console.log(`Set ${colorMode} color mode for ${wallpaper.date}`);
   }
 };
 
@@ -149,6 +172,8 @@ const main = async () => {
   await generateImage(tomorrow);
   await generateImage(dayAfterTomorrow);
   await generateImage(dayAfterThat);
+
+  await backfillColorModes();
 
   console.log("Deleting old images");
 

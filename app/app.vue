@@ -2,6 +2,31 @@
 // Root app shell responsible for global document metadata and page rendering.
 const colorMode = useColorMode();
 
+// Kato's color mode follows the day's wallpaper (bright photo -> light mode,
+// dark photo -> dark mode) unless the person overrode it today.
+const { data: appearance } = await useWallpaperAppearance();
+const { readOverride, bootstrapScript } = useWallpaperColorMode();
+const wallpaperColorMode = computed(() => appearance.value?.colorMode ?? null);
+
+useHead(() => ({
+  script: wallpaperColorMode.value
+    ? [
+        {
+          key: "kato-wallpaper-color-mode",
+          tagPriority: "critical" as const,
+          innerHTML: bootstrapScript(wallpaperColorMode.value),
+        },
+      ]
+    : [],
+}));
+
+onMounted(() => {
+  // The head script normally handles this already; this covers cases where it
+  // couldn't run (e.g. storage blocked).
+  if (wallpaperColorMode.value) {
+    colorMode.preference = readOverride() ?? wallpaperColorMode.value;
+  }
+});
 useHead({
   htmlAttrs: {
     lang: "en",
@@ -27,7 +52,7 @@ useHead({
     { name: "viewport", content: "width=device-width, initial-scale=1" },
     {
       name: "theme-color",
-      content: colorMode.value === "dark" ? "#111827" : "white",
+      content: colorMode.value === "dark" ? "#18181b" : "#ffffff",
       key: "theme-color",
     },
   ],

@@ -162,8 +162,12 @@ const columns: TableColumn<AdminRssFeed>[] = [
       const feed = row.original;
 
       return h("div", { class: "min-w-0" }, [
-        h("p", { class: "truncate text-sm font-medium" }, feedName(feed)),
-        h("p", { class: "truncate text-xs " }, feed.url),
+        h(
+          "p",
+          { class: "truncate text-sm font-medium text-highlighted" },
+          feedName(feed),
+        ),
+        h("p", { class: "truncate text-xs text-muted" }, feed.url),
       ]);
     },
   },
@@ -181,7 +185,7 @@ const columns: TableColumn<AdminRssFeed>[] = [
         }),
         h(
           "span",
-          { class: "text-xs text-white/55" },
+          { class: "text-xs text-muted" },
           staleAgeLabel(feed.lastFetchedAt),
         ),
       ]);
@@ -244,25 +248,32 @@ const columns: TableColumn<AdminRssFeed>[] = [
 </script>
 
 <template>
-  <div class="relative h-full overflow-y-auto px-5 py-6 md:px-8 md:py-8">
-    <div class="mx-auto w-full max-w-7xl space-y-5">
+  <div class="space-y-6">
+    <UPageHeader
+      title="RSS"
+      description="Health of every subscribed feed across all users."
+    />
+
+    <div class="space-y-6">
       <div
         v-if="status === 'pending' && !model"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         Loading RSS status...
       </div>
 
       <div
         v-else-if="!model || !summary"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         No RSS status available.
       </div>
 
       <template v-else>
         <UCard title="RSS Summary">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+          <div
+            class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
+          >
             <DataDisplay title="All Feeds" :content="summary.totalFeeds" />
 
             <DataDisplay
@@ -286,19 +297,15 @@ const columns: TableColumn<AdminRssFeed>[] = [
           </div>
         </UCard>
 
-        <div
-          v-if="!feeds.length"
-          class="rounded-2xl border border-white/15 p-8 text-center backdrop-blur-sm"
-        >
-          No subscribed RSS feeds found.
-        </div>
+        <UCard v-if="!feeds.length">
+          <p class="text-muted py-6 text-center text-sm">
+            No subscribed RSS feeds found.
+          </p>
+        </UCard>
 
-        <div
-          v-else
-          class="overflow-hidden rounded-2xl border border-white/20 bg-white dark:bg-slate-800"
-        >
+        <UCard v-else :ui="{ body: 'p-0 sm:p-0' }">
           <UTable :data="feeds" :columns="columns" class="flex-1" />
-        </div>
+        </UCard>
       </template>
     </div>
   </div>

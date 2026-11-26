@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     session: {
-      password: process.env.NUXT_SESSION_PASSWORD || "",
+      password: process.env.NUXT_APP_SECRET || "",
       maxAge: 60 * 60 * 24 * 30, // 1 month
     },
     emailVerificationDomain: process.env.EMAIL_VERIFICATION_DOMAIN || "",

@@ -149,25 +149,25 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="mt-2 ml-1 text-sm text-white/20">
+    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
       This feature is only available to logged-in users. <br />
       Please
       <NuxtLink
         to="/login"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >log in</NuxtLink
       >
       or
       <NuxtLink
         to="/signup"
-        class="underline underline-offset-2 transition-colors hover:text-white/80"
+        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
         >sign up</NuxtLink
       >
       for access to this feature!
     </p>
 
-    <div v-else class="flex flex-col gap-1">
-      <div class="flex items-start gap-2">
+    <div v-else class="flex flex-col gap-3">
+      <div class="border-fg/15 flex items-start gap-3 border-b pb-2">
         <div class="flex-1 space-y-2">
           <div class="relative">
             <input
@@ -175,7 +175,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
               type="text"
               placeholder="Title (optional)"
               :maxlength="NOTE_TITLE_MAX_LENGTH"
-              class="w-full bg-transparent text-sm text-white/70 placeholder-white/50 outline-none disabled:cursor-not-allowed disabled:opacity-30"
+              class="text-fg/85 placeholder-fg/70 w-full bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
               :disabled="isAdding"
             />
 
@@ -183,7 +183,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
               <span
                 v-if="newTitle.length > 0"
                 class="text-xs transition-colors"
-                :class="titleAtLimit ? 'text-red-400/70' : 'text-white/25'"
+                :class="titleAtLimit ? 'text-red-400/70' : 'text-fg/45'"
                 >{{ titleCharCount }}/{{ NOTE_TITLE_MAX_LENGTH }}</span
               >
             </div>
@@ -195,7 +195,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
               placeholder="Add a note..."
               :maxlength="NOTE_MAX_LENGTH"
               rows="2"
-              class="w-full resize-none bg-transparent text-sm text-white/70 placeholder-white/50 outline-none disabled:cursor-not-allowed disabled:opacity-30"
+              class="text-fg/85 placeholder-fg/70 w-full resize-none bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
               :disabled="isAdding"
               @keydown="onInputKeydown"
             />
@@ -204,7 +204,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
               <span
                 v-if="newContent.length > 0"
                 class="text-xs transition-colors"
-                :class="noteAtLimit ? 'text-red-400/70' : 'text-white/25'"
+                :class="noteAtLimit ? 'text-red-400/70' : 'text-fg/45'"
                 >{{ noteCharCount }}/{{ NOTE_MAX_LENGTH }}</span
               >
             </div>
@@ -214,7 +214,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         <div class="mt-1 flex flex-col items-end gap-1">
           <button
             type="button"
-            class="cursor-pointer text-white/30 transition-colors hover:text-white/60 disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="isAdding || !newContent.trim()"
             @click="addNote"
           >
@@ -228,7 +228,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         :title="selectedNote ? getDisplayTitle(selectedNote) : ''"
       >
         <template #body>
-          <p class="text-sm whitespace-pre-wrap text-white/70">
+          <p class="text-default text-sm leading-relaxed whitespace-pre-wrap">
             {{ selectedNote?.content }}
           </p>
         </template>
@@ -238,7 +238,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
             type="button"
             class="flex items-center gap-1.5 text-sm transition-colors"
             :class="
-              copied ? 'text-white/60' : 'text-white/30 hover:text-white/60'
+              copied ? 'text-highlighted' : 'text-muted hover:text-highlighted'
             "
             @click="copyContent"
           >
@@ -254,12 +254,12 @@ const onInputKeydown = (e: KeyboardEvent) => {
       <TransitionGroup
         name="note-item"
         tag="ul"
-        class="relative mt-1 flex flex-col gap-2"
+        class="relative flex flex-col gap-3"
       >
         <li
           v-for="note in notes"
           :key="note.id"
-          class="group/item flex items-center items-start gap-2"
+          class="group/item flex items-start gap-3"
         >
           <button
             type="button"
@@ -267,13 +267,13 @@ const onInputKeydown = (e: KeyboardEvent) => {
             @click="openNote(note)"
           >
             <p
-              class="truncate text-sm text-white/60 transition-colors group-hover/item:text-white/80"
+              class="text-fg/80 group-hover/item:text-fg/95 truncate text-sm transition-colors"
             >
               {{ getDisplayTitle(note) }}
             </p>
 
             <p
-              class="truncate text-xs text-white/35 transition-colors group-hover/item:text-white/50"
+              class="text-fg/55 group-hover/item:text-fg/70 truncate text-xs transition-colors"
             >
               {{ getPreview(note) }}
             </p>
@@ -281,7 +281,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
           <button
             type="button"
-            class="mt-0.5 shrink-0 cursor-pointer text-white/0 transition-colors group-hover/item:text-white/25 hover:!text-white/50"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 mt-0.5 shrink-0 cursor-pointer transition-colors"
             @click="deleteNote(note.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />
@@ -289,7 +289,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         </li>
       </TransitionGroup>
 
-      <p v-if="notes.length === 0" class="text-sm text-white/25">
+      <p v-if="notes.length === 0" class="text-fg/45 text-sm">
         No notes yet. Add one above!
       </p>
     </div>

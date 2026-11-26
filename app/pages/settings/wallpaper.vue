@@ -76,79 +76,87 @@ const hasPortfolioLink = computed(() =>
 </script>
 
 <template>
-  <div class="space-y-5 pb-6">
+  <div class="space-y-6">
     <UPageHeader
       title="Wallpaper Details"
       description="More information about the current wallpaper shown in Kato."
     />
 
-    <div class="flex rounded-lg px-4 py-4">
+    <UCard>
       <div
         v-if="status === 'pending' && !wallpaper"
-        class="py-6 text-center text-sm"
+        class="text-muted py-6 text-center text-sm"
       >
         Loading wallpaper details...
       </div>
 
-      <div v-else-if="!wallpaper" class="py-6 text-center text-sm">
+      <div v-else-if="!wallpaper" class="text-muted py-6 text-center text-sm">
         No wallpaper details are available for today.
       </div>
 
       <div
         v-else
-        class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
+        class="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8"
       >
-        <div class="overflow-hidden rounded-xl">
+        <div class="ring-default overflow-hidden rounded-xl ring">
           <img
             :src="wallpaper.url"
             :alt="`Wallpaper for ${formattedDate}`"
-            class="h-full max-h-[28rem] w-full object-cover"
+            class="aspect-[4/3] h-full w-full object-cover"
           />
         </div>
 
-        <div class="space-y-4">
+        <div class="flex flex-col gap-5">
           <div class="space-y-1">
-            <p class="text-xs">Date</p>
+            <p class="text-muted text-xs font-medium tracking-wide uppercase">
+              Date
+            </p>
 
-            <p class="text-sm">
+            <p class="text-default text-sm">
               {{ formattedDate }}
             </p>
           </div>
 
           <div class="space-y-1">
-            <p class="text-xs">Description</p>
+            <p class="text-muted text-xs font-medium tracking-wide uppercase">
+              Description
+            </p>
 
-            <p class="text-sm">
+            <p class="text-default text-sm">
               {{ wallpaper.description || "No description available." }}
             </p>
           </div>
 
           <div class="space-y-1">
-            <p class="text-xs">Photographer</p>
+            <p class="text-muted text-xs font-medium tracking-wide uppercase">
+              Photographer
+            </p>
 
-            <p class="text-sm">
+            <p class="text-default text-sm">
               {{ wallpaper.authorName || "Unknown author" }}
-              <span v-if="wallpaper.username" class="">
+              <span v-if="wallpaper.username" class="text-muted">
                 ({{ wallpaper.username }})
               </span>
             </p>
           </div>
 
           <div class="space-y-1">
-            <p class="text-xs">Location</p>
+            <p class="text-muted text-xs font-medium tracking-wide uppercase">
+              Location
+            </p>
 
-            <p class="text-sm">
+            <p class="text-default text-sm">
               {{ location }}
             </p>
           </div>
 
-          <div class="flex flex-wrap gap-2 pt-2">
+          <div class="mt-auto flex flex-wrap gap-2 pt-2">
             <UButton
               v-if="hasUnsplashLink"
               :to="wallpaper.unsplashUrl"
               target="_blank"
               color="neutral"
-              variant="soft"
+              variant="solid"
               icon="material-symbols:open-in-new"
             >
               View on Unsplash
@@ -159,7 +167,7 @@ const hasPortfolioLink = computed(() =>
               :to="wallpaper.portfolioUrl"
               target="_blank"
               color="neutral"
-              variant="soft"
+              variant="outline"
               icon="material-symbols:link"
             >
               Author Portfolio
@@ -167,6 +175,6 @@ const hasPortfolioLink = computed(() =>
           </div>
         </div>
       </div>
-    </div>
+    </UCard>
   </div>
 </template>

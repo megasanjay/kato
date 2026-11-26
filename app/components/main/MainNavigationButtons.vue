@@ -10,10 +10,13 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div class="flex w-full items-center justify-end gap-2">
-    <UColorModeButton
-      class="text-white/75 hover:text-slate-600 dark:hover:text-white/75"
-    />
+  <div class="flex w-full items-center justify-end gap-1">
+    <UTooltip text="Toggle light or dark mode" placement="top">
+      <ColorModeToggle
+        size="lg"
+        class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
+      />
+    </UTooltip>
 
     <UTooltip text="Adjust Kato settings" placement="top">
       <UButton
@@ -21,7 +24,7 @@ const handleLogout = async () => {
         variant="ghost"
         size="lg"
         icon="mingcute:settings-3-fill"
-        class="text-white/75 transition-colors hover:text-white"
+        class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
       />
     </UTooltip>
 
@@ -38,7 +41,7 @@ const handleLogout = async () => {
               variant="ghost"
               size="lg"
               icon="hugeicons:microsoft-admin"
-              class="text-white/75 transition-colors hover:text-white"
+              class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
             />
           </UTooltip>
 
@@ -48,12 +51,14 @@ const handleLogout = async () => {
                 size="lg"
                 icon="line-md:log-out"
                 variant="ghost"
-                class="text-white/75 transition-colors hover:text-white"
+                class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
               />
 
               <template #content>
-                <div class="w-56 p-3">
-                  <p class="text-sm">Log out of your Kato account?</p>
+                <div class="w-60 p-4">
+                  <p class="text-highlighted text-sm font-medium">
+                    Log out of your Kato account?
+                  </p>
 
                   <div class="mt-3 flex justify-end gap-2">
                     <UButton
@@ -86,7 +91,7 @@ const handleLogout = async () => {
               icon="line-md:log-in"
               to="/login"
               variant="ghost"
-              class="text-white/75 transition-colors hover:text-white"
+              class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
             />
           </UTooltip>
         </div>
@@ -94,7 +99,7 @@ const handleLogout = async () => {
 
       <template #placeholder>
         <!-- this will be rendered on server side -->
-        <UIcon name="svg-spinners:pulse-rings-3" />
+        <UIcon name="svg-spinners:pulse-rings-3" class="text-fg/60 size-5" />
       </template>
     </AuthState>
   </div>

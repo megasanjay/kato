@@ -84,10 +84,13 @@ watch(wallpaperUrl, () => {
 
 const overlayClass = computed(() => {
   if (props.overlayMode === "full") {
-    return "bg-white/45 dark:bg-black/55";
+    // Washed-out, softly blurred wallpaper so light UI surfaces stay legible.
+    return "bg-white/65 backdrop-blur-md dark:bg-zinc-950/70";
   }
 
-  return "bg-[radial-gradient(circle,transparent_30%,rgba(0,0,0,0.38)_62%,rgba(0,0,0,0.84)_100%)] dark:bg-[radial-gradient(circle,transparent_30%,rgba(0,0,0,0.38)_62%,rgba(0,0,0,0.84)_100%)]";
+  // Edge vignette that matches the color mode: light edges behind dark text on
+  // bright wallpapers (light mode), dark edges behind white text otherwise.
+  return "bg-[radial-gradient(circle,transparent_30%,rgba(255,255,255,0.3)_62%,rgba(255,255,255,0.7)_100%)] dark:bg-[radial-gradient(circle,transparent_30%,rgba(0,0,0,0.38)_62%,rgba(0,0,0,0.84)_100%)]";
 });
 </script>
 

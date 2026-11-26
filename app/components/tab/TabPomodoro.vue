@@ -208,7 +208,7 @@ onUnmounted(() => {
     <!-- Time + progress -->
     <div class="flex flex-col gap-2">
       <span
-        class="text-center font-mono text-2xl font-medium text-white/70 tabular-nums"
+        class="text-fg/85 text-center font-mono text-2xl font-medium tabular-nums"
       >
         {{ minutes }}:{{ seconds }}
       </span>
@@ -220,7 +220,7 @@ onUnmounted(() => {
     <div class="flex items-center justify-center gap-4">
       <button
         type="button"
-        class="cursor-pointer text-white/30 transition-colors hover:text-white/60"
+        class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors"
         @click="reset"
       >
         <UIcon name="i-lucide-rotate-ccw" class="size-4" />
@@ -228,7 +228,7 @@ onUnmounted(() => {
 
       <button
         type="button"
-        class="cursor-pointer text-white/60 transition-colors hover:text-white/90"
+        class="text-fg/80 hover:text-fg/90 cursor-pointer transition-colors"
         @click="toggle"
       >
         <UIcon
@@ -239,7 +239,7 @@ onUnmounted(() => {
 
       <button
         type="button"
-        class="cursor-pointer text-white/30 transition-colors hover:text-white/60 disabled:cursor-not-allowed disabled:opacity-30"
+        class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
         :disabled="running"
         @click="nextPhase"
       >
@@ -257,8 +257,8 @@ onUnmounted(() => {
           i <= sessionsCompleted % WORK_SESSIONS_BEFORE_LONG_BREAK ||
           (sessionsCompleted > 0 &&
             sessionsCompleted % WORK_SESSIONS_BEFORE_LONG_BREAK === 0)
-            ? 'bg-white/50'
-            : 'bg-white/15'
+            ? 'bg-fg/50'
+            : 'bg-fg/15'
         "
       />
     </div>

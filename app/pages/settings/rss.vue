@@ -200,7 +200,7 @@ const unsubscribe = async (feed: RssSubscription) => {
 </script>
 
 <template>
-  <div class="space-y-5 pb-6">
+  <div class="space-y-6">
     <UPageHeader
       title="RSS Feeds"
       description="Manage your RSS feed subscriptions here."
@@ -208,7 +208,7 @@ const unsubscribe = async (feed: RssSubscription) => {
 
     <UCard title="Subscribe">
       <div class="space-y-4">
-        <p class="text-sm">
+        <p class="text-toned text-sm">
           Add an RSS or Atom feed URL. You can subscribe to up to
           {{ USER_FEED_LIMIT }} feeds.
         </p>
@@ -234,14 +234,12 @@ const unsubscribe = async (feed: RssSubscription) => {
           </UButton>
         </div>
 
-        <p class="">
-          {{ subscriptions.length }} / {{ USER_FEED_LIMIT }} subscribed
+        <p class="text-muted text-xs">
+          {{ subscriptions.length }} / {{ USER_FEED_LIMIT }} subscribed ·
 
-          <span v-if="remainingSlots > 0"
-            >( {{ remainingSlots }} slots left )</span
-          >
+          <span v-if="remainingSlots > 0">{{ remainingSlots }} slots left</span>
 
-          <span v-else>( limit reached )</span>
+          <span v-else class="text-warning">limit reached</span>
         </p>
       </div>
     </UCard>
@@ -249,31 +247,34 @@ const unsubscribe = async (feed: RssSubscription) => {
     <UCard title="Your Subscriptions">
       <div
         v-if="subscriptionsStatus === 'pending' && !subscriptions.length"
-        class="py-4 text-sm"
+        class="text-muted py-6 text-center text-sm"
       >
         Loading subscriptions...
       </div>
 
-      <div v-else-if="subscriptions.length === 0" class="py-4 text-sm">
+      <div
+        v-else-if="subscriptions.length === 0"
+        class="text-muted py-6 text-center text-sm"
+      >
         You do not have any RSS subscriptions yet.
       </div>
 
-      <div v-else class="space-y-3">
+      <div v-else class="divide-default -my-2 divide-y">
         <div
           v-for="feed in subscriptions"
           :key="feed.id"
-          class="flex flex-col justify-between gap-3 rounded-lg border p-3 md:flex-row md:items-center"
+          class="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center"
         >
-          <div class="min-w-0 space-y-1">
-            <p class="truncate text-sm font-medium">
+          <div class="min-w-0 space-y-0.5">
+            <p class="text-highlighted truncate text-sm font-medium">
               {{ feedDisplayName(feed) }}
             </p>
 
-            <p class="truncate">
+            <p class="text-muted truncate text-sm">
               {{ feed.url }}
             </p>
 
-            <p class=" ">
+            <p class="text-dimmed text-xs">
               {{ feed.itemCount }} items, last fetched
               {{ formatDateTime(feed.lastFetchedAt) }}
             </p>
@@ -310,8 +311,8 @@ const unsubscribe = async (feed: RssSubscription) => {
               </UButton>
 
               <template #content>
-                <div class="w-56 p-3">
-                  <p class="text-sm">
+                <div class="w-60 p-4">
+                  <p class="text-default text-sm">
                     Unsubscribe from {{ feedDisplayName(feed) }}?
                   </p>
 
@@ -344,20 +345,23 @@ const unsubscribe = async (feed: RssSubscription) => {
     <UCard title="Latest Items">
       <div
         v-if="itemsStatus === 'pending' && !items.length"
-        class="py-4 text-sm"
+        class="text-muted py-6 text-center text-sm"
       >
         Loading latest items...
       </div>
 
-      <div v-else-if="items.length === 0" class="py-4 text-sm">
+      <div
+        v-else-if="items.length === 0"
+        class="text-muted py-6 text-center text-sm"
+      >
         No RSS items found yet.
       </div>
 
-      <ul v-else class="space-y-1.5">
+      <ul v-else class="-mx-3 space-y-0.5">
         <li
           v-for="item in items"
           :key="item.id"
-          class="list-none rounded-md px-2 py-1 transition-colors hover:bg-white/5"
+          class="hover:bg-elevated list-none rounded-lg px-3 py-2 transition-colors"
         >
           <NuxtLink
             :href="item.link || '#'"
@@ -366,17 +370,17 @@ const unsubscribe = async (feed: RssSubscription) => {
             class="flex items-center justify-between gap-3"
           >
             <div class="min-w-0">
-              <p class="/85 truncate text-sm">
+              <p class="text-default truncate text-sm font-medium">
                 {{ item.title || "(untitled)" }}
               </p>
 
-              <p class="truncate">
+              <p class="text-muted truncate text-xs">
                 {{ item.feedTitle || item.feedUrl }}
               </p>
             </div>
 
             <UTooltip :text="formatDateTime(item.pubDate)">
-              <p class="shrink-0">
+              <p class="text-dimmed shrink-0 text-xs">
                 {{ daysAgo(item.pubDate) }}
               </p>
             </UTooltip>

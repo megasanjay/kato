@@ -47,23 +47,23 @@ watch(activeTab, (newVal) => {
 <template>
   <TabWrapper v-model="activeTab" :items="tabs">
     <Transition name="fast-fade-blur" appear mode="out-in">
-      <div v-if="activeTab === 'todo'" class="mt-4">
+      <div v-if="activeTab === 'todo'" class="pt-1">
         <TabToDo />
       </div>
 
-      <div v-else-if="activeTab === 'pomodoro'" class="mt-4">
+      <div v-else-if="activeTab === 'pomodoro'" class="pt-1">
         <TabPomodoro />
       </div>
 
-      <div v-else-if="activeTab === 'notes'" class="mt-4">
+      <div v-else-if="activeTab === 'notes'" class="pt-1">
         <TabNotes />
       </div>
 
-      <div v-else-if="activeTab === 'countdown'" class="mt-4">
+      <div v-else-if="activeTab === 'countdown'" class="pt-1">
         <TabCountdown />
       </div>
 
-      <div v-else-if="activeTab === 'rss'" class="mt-4">
+      <div v-else-if="activeTab === 'rss'" class="pt-1">
         <TabRss />
       </div>
     </Transition>

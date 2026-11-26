@@ -19,7 +19,7 @@ type AdminWallpaper = {
   portfolioUrl: string;
   city: string;
   country: string;
-  addTextStroke: boolean;
+  colorMode: "light" | "dark";
   createdAt: string;
 };
 
@@ -70,26 +70,30 @@ const isUpcoming = (date: string) => dayjs(date).isAfter(today.value, "day");
 
 const isToday = (date: string) => date === today.value;
 
-const setTextOutline = async (wallpaper: AdminWallpaper, enabled: boolean) => {
+const previewTextClass = (wallpaper: AdminWallpaper) =>
+  wallpaper.colorMode === "light" ? "text-zinc-950" : "text-white";
+
+const setColorMode = async (
+  wallpaper: AdminWallpaper,
+  colorMode: AdminWallpaper["colorMode"],
+) => {
   if (updatingId.value) {
     return;
   }
 
-  const previousValue = wallpaper.addTextStroke;
-  wallpaper.addTextStroke = enabled;
+  const previousValue = wallpaper.colorMode;
+  wallpaper.colorMode = colorMode;
   updatingId.value = wallpaper.id;
 
   try {
     await $fetch(`/api/admin/wallpaper/${wallpaper.id}`, {
       method: "PATCH",
-      body: {
-        addTextStroke: enabled,
-      },
+      body: { colorMode },
     });
 
     toast.add({
-      title: enabled ? "Text outline enabled" : "Text outline disabled",
-      description: `${formattedDate(wallpaper.date)} preview updated.`,
+      title: `Switched to ${colorMode} mode`,
+      description: `${formattedDate(wallpaper.date)} will use ${colorMode} mode.`,
       color: "success",
       icon: "material-symbols:check-circle",
     });
@@ -99,11 +103,11 @@ const setTextOutline = async (wallpaper: AdminWallpaper, enabled: boolean) => {
         ? (patchError as { data?: { message?: string } }).data?.message
         : undefined;
 
-    wallpaper.addTextStroke = previousValue;
+    wallpaper.colorMode = previousValue;
 
     toast.add({
-      title: "Failed to update outline",
-      description: message || "Could not update the text outline setting.",
+      title: "Failed to update color mode",
+      description: message || "Could not update the color mode.",
       color: "error",
       icon: "material-symbols:error",
     });
@@ -204,16 +208,16 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
 </script>
 
 <template>
-  <div class="relative h-full overflow-y-auto">
-    <div
-      class="mx-auto w-full px-5 py-6 md:px-8 md:py-8"
-      :class="ultrawide ? '' : 'max-w-7xl'"
+  <div class="mx-auto w-full space-y-6" :class="ultrawide ? '' : 'max-w-7xl'">
+    <UPageHeader
+      title="Wallpapers"
+      description="Preview, regenerate, and tune the daily wallpapers."
     >
-      <div class="mb-5 flex justify-end">
+      <template #links>
         <UButton
           size="sm"
           color="neutral"
-          variant="soft"
+          variant="outline"
           :icon="
             ultrawide
               ? 'material-symbols:fullscreen-exit'
@@ -223,29 +227,35 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
         >
           {{ ultrawide ? "Normal Width" : "Ultrawide" }}
         </UButton>
-      </div>
+      </template>
+    </UPageHeader>
 
+    <div>
       <div
         v-if="status === 'pending' && !wallpapers?.length"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         Loading wallpapers...
       </div>
 
       <div
         v-else-if="!wallpapers?.length"
-        class="rounded-2xl border border-white/15 bg-black/40 p-8 text-center text-white/75 backdrop-blur-sm"
+        class="bg-default/85 text-muted ring-default rounded-2xl p-10 text-center text-sm shadow-sm ring backdrop-blur-xl"
       >
         No wallpapers found.
       </div>
 
-      <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div
+        v-else
+        class="grid grid-cols-1 gap-6 md:grid-cols-2"
+        :class="ultrawide ? 'xl:grid-cols-4' : 'xl:grid-cols-3'"
+      >
         <div
           v-for="wallpaper in wallpapers"
           :key="wallpaper.id"
-          class="overflow-hidden rounded-2xl border bg-white dark:bg-slate-800"
+          class="bg-default/90 ring-default flex flex-col overflow-hidden rounded-2xl shadow-sm ring backdrop-blur-xl"
         >
-          <div class="relative h-64 w-full overflow-hidden md:h-72">
+          <div class="relative aspect-[16/10] w-full overflow-hidden">
             <img
               :src="wallpaper.url"
               :alt="`Wallpaper for ${formattedDate(wallpaper.date)}`"
@@ -253,23 +263,28 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
             />
 
             <div
-              class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,transparent_35%,rgba(0,0,0,0.45)_68%,rgba(0,0,0,0.8)_100%)]"
+              class="pointer-events-none absolute inset-0"
+              :class="
+                wallpaper.colorMode === 'light'
+                  ? 'bg-[radial-gradient(circle,transparent_35%,rgba(255,255,255,0.3)_68%,rgba(255,255,255,0.7)_100%)]'
+                  : 'bg-[radial-gradient(circle,transparent_35%,rgba(0,0,0,0.45)_68%,rgba(0,0,0,0.8)_100%)]'
+              "
             />
 
             <div
-              class="absolute top-25 left-1/2 flex -translate-x-1/2 -translate-y-1/2 transform items-center justify-center px-4"
+              class="absolute inset-x-0 top-[30%] flex -translate-y-1/2 items-center justify-center px-4"
             >
               <div class="flex w-max flex-col">
                 <h2
-                  class="text-center text-5xl font-semibold tracking-tight text-white"
-                  :class="{ 'preview-add-stroke': wallpaper.addTextStroke }"
+                  class="text-center text-5xl font-semibold tracking-tight"
+                  :class="previewTextClass(wallpaper)"
                 >
                   12:23
                 </h2>
 
                 <p
-                  class="w-full text-center text-lg text-white"
-                  :class="{ 'preview-add-stroke': wallpaper.addTextStroke }"
+                  class="w-full text-center text-lg"
+                  :class="previewTextClass(wallpaper)"
                 >
                   {{ formattedDate(wallpaper.date) }}
                 </p>
@@ -295,51 +310,64 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
             </div>
           </div>
 
-          <div class="space-y-4 p-4 md:p-5">
-            <div>
-              <p class="text-sm font-semibold">
+          <div class="flex flex-1 flex-col gap-4 p-5">
+            <div class="space-y-1">
+              <p class="text-highlighted text-sm font-semibold">
                 {{ formattedDate(wallpaper.date) }}
               </p>
 
-              <p class="mt-1 line-clamp-2 text-sm">
+              <p class="text-toned line-clamp-2 text-sm">
                 {{ wallpaper.description }}
               </p>
             </div>
 
-            <p class="text-xs">
+            <p class="text-muted text-xs">
               by {{ wallpaper.authorName }} ({{ wallpaper.username }}) •
               {{ wallpaper.city }},
               {{ wallpaper.country }}
             </p>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
+            <div
+              class="border-default mt-auto flex flex-col gap-3 border-t pt-4"
+            >
+              <div class="flex flex-wrap items-center gap-2">
                 <UButton
                   size="sm"
                   color="neutral"
-                  variant="solid"
+                  variant="outline"
+                  :icon="
+                    wallpaper.colorMode === 'light'
+                      ? 'i-lucide-moon'
+                      : 'i-lucide-sun'
+                  "
                   :loading="updatingId === wallpaper.id"
-                  @click="setTextOutline(wallpaper, !wallpaper.addTextStroke)"
+                  @click="
+                    setColorMode(
+                      wallpaper,
+                      wallpaper.colorMode === 'light' ? 'dark' : 'light',
+                    )
+                  "
                 >
-                  {{ wallpaper.addTextStroke ? "Disable" : "Enable" }}
-                  Text Outline
+                  Use {{ wallpaper.colorMode === "light" ? "Dark" : "Light" }}
+                  Mode
                 </UButton>
 
                 <UBadge
-                  :color="wallpaper.addTextStroke ? 'success' : 'neutral'"
+                  color="neutral"
                   variant="subtle"
-                  :label="
-                    wallpaper.addTextStroke
-                      ? 'Outline is currently on'
-                      : 'Outline is currently off'
+                  :icon="
+                    wallpaper.colorMode === 'light'
+                      ? 'i-lucide-sun'
+                      : 'i-lucide-moon'
                   "
+                  :label="`${wallpaper.colorMode === 'light' ? 'Light' : 'Dark'} mode`"
                 />
               </div>
 
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <UButton
                   size="sm"
-                  color="primary"
+                  color="neutral"
                   variant="soft"
                   icon="material-symbols:refresh"
                   :loading="regeneratingId === wallpaper.id"
@@ -371,15 +399,13 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   </UButton>
 
                   <template #content>
-                    <div class="w-64 p-3">
-                      <p class="text-sm text-neutral-800 dark:text-white">
+                    <div class="w-64 p-4">
+                      <p class="text-highlighted text-sm font-medium">
                         Delete wallpaper for
                         {{ formattedDate(wallpaper.date) }}?
                       </p>
 
-                      <p
-                        class="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
-                      >
+                      <p class="text-muted mt-1 text-xs">
                         This cannot be undone.
                       </p>
 
@@ -411,13 +437,3 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.preview-add-stroke {
-  text-shadow:
-    1px 0 0 #000,
-    0 -1px 0 #000,
-    0 1px 0 #000,
-    -1px 0 0 #000;
-}
-</style>

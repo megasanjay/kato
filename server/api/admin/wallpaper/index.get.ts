@@ -1,7 +1,7 @@
 export default defineEventHandler(async (event) => {
   await isAdmin(event);
 
-  return prisma.background.findMany({
+  const wallpapers = await prisma.background.findMany({
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,
@@ -14,8 +14,14 @@ export default defineEventHandler(async (event) => {
       portfolioUrl: true,
       city: true,
       country: true,
-      addTextStroke: true,
+      colorMode: true,
+      blurhash: true,
       createdAt: true,
     },
   });
+
+  return wallpapers.map(({ blurhash, ...wallpaper }) => ({
+    ...wallpaper,
+    colorMode: resolveWallpaperColorMode(wallpaper.colorMode, blurhash),
+  }));
 });

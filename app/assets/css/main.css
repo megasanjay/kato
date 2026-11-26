@@ -6,11 +6,30 @@
 :root {
   --ui-radius: var(--radius-lg);
   --ui-container: var(--container-7xl);
-  --ui-primary: var(--ui-color-primary-500);
+  --ui-primary: var(--ui-color-primary-900);
 }
 
 .dark {
-  --ui-primary: var(--ui-color-primary-700);
+  --ui-primary: var(--ui-color-primary-100);
+}
+
+/*
+ * Foreground for UI drawn directly on the wallpaper (home page). Light mode is
+ * picked for bright wallpapers, so it uses dark text with a soft light halo;
+ * dark mode uses white text with a dark shadow. Use as `text-fg/70` etc.
+ */
+:root {
+  --wallpaper-fg: var(--color-zinc-950);
+  --wallpaper-shadow: rgb(255 255 255 / 0.45);
+}
+
+.dark {
+  --wallpaper-fg: #fff;
+  --wallpaper-shadow: rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-fg: var(--wallpaper-fg);
 }
 
 @theme {
@@ -37,7 +56,7 @@
 }
 
 body {
-  @apply text-base md:text-base dark:text-white;
+  @apply text-base;
 }
 
 /* Global scrollbar: transparent track, subtle thumb only on hover. */

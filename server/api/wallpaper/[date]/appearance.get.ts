@@ -1,3 +1,4 @@
+// Per-wallpaper display settings for the home page (currently the color mode).
 export default defineEventHandler(async (event) => {
   const { date } = event.context.params as { date: string };
 
@@ -14,7 +15,8 @@ export default defineEventHandler(async (event) => {
       date,
     },
     select: {
-      addTextStroke: true,
+      colorMode: true,
+      blurhash: true,
     },
   });
 
@@ -25,5 +27,10 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return { addTextStroke: wallpaper.addTextStroke };
+  return {
+    colorMode: resolveWallpaperColorMode(
+      wallpaper.colorMode,
+      wallpaper.blurhash,
+    ),
+  };
 });

@@ -42,24 +42,30 @@ const items = computed<NavigationMenuItem[][]>(() => [
 
 <template>
   <div
-    class="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-100 dark:bg-slate-950"
+    class="bg-muted relative flex h-screen w-screen flex-col overflow-hidden"
   >
     <WallpaperImage overlay-mode="full" />
 
-    <main class="z-10 h-full overflow-y-auto p-5">
-      <UContainer>
-        <div class="flex items-center justify-between">
-          <UNavigationMenu :items="items" />
-
-          <UColorModeButton
-            class="text-slate-700 hover:text-slate-900 dark:text-white/75 dark:hover:text-white"
+    <main class="z-10 h-full overflow-y-auto">
+      <header
+        class="border-default bg-default/75 sticky top-0 z-20 border-b backdrop-blur-xl"
+      >
+        <div
+          class="mx-auto flex h-14 w-full max-w-5xl items-center px-4 sm:px-6 lg:px-8"
+        >
+          <UNavigationMenu
+            :items="items"
+            color="neutral"
+            class="min-w-0 flex-1"
           />
-        </div>
 
-        <div class="pb-4">
-          <slot />
+          <ColorModeToggle class="shrink-0" />
         </div>
-      </UContainer>
+      </header>
+
+      <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <slot />
+      </div>
     </main>
   </div>
 </template>

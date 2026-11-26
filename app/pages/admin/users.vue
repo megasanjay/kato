@@ -97,11 +97,7 @@ const columns: TableColumn<AdminUser>[] = [
           variant: "subtle",
           label: `${limit.current}/${limit.max}`,
         }),
-        h(
-          "span",
-          { class: "text-xs text-white/60" },
-          `${usagePercent(limit)}%`,
-        ),
+        h("span", { class: "text-xs text-muted" }, `${usagePercent(limit)}%`),
       ]);
     },
   },
@@ -117,11 +113,7 @@ const columns: TableColumn<AdminUser>[] = [
           variant: "subtle",
           label: `${limit.current}/${limit.max}`,
         }),
-        h(
-          "span",
-          { class: "text-xs text-white/60" },
-          `${usagePercent(limit)}%`,
-        ),
+        h("span", { class: "text-xs text-muted" }, `${usagePercent(limit)}%`),
       ]);
     },
   },
@@ -137,11 +129,7 @@ const columns: TableColumn<AdminUser>[] = [
           variant: "subtle",
           label: `${limit.current}/${limit.max}`,
         }),
-        h(
-          "span",
-          { class: "text-xs text-white/60" },
-          `${usagePercent(limit)}%`,
-        ),
+        h("span", { class: "text-xs text-muted" }, `${usagePercent(limit)}%`),
       ]);
     },
   },
@@ -149,13 +137,14 @@ const columns: TableColumn<AdminUser>[] = [
 </script>
 
 <template>
-  <div class="relative h-full overflow-y-auto py-6">
-    <div class="mx-auto w-full max-w-7xl">
-      <div
-        class="overflow-hidden rounded-2xl border bg-white dark:bg-slate-800"
-      >
-        <UTable :data="users" :columns="columns" class="flex-1" />
-      </div>
-    </div>
+  <div class="space-y-6">
+    <UPageHeader
+      title="Users"
+      description="Everyone with a Kato account and how close they are to their limits."
+    />
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <UTable :data="users" :columns="columns" class="flex-1" />
+    </UCard>
   </div>
 </template>
