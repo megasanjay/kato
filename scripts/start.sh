@@ -27,10 +27,19 @@ if [ -n "${DB_HOST}" ]; then
   echo "Database is ready."
 fi
 
-# Push schema changes if PRISMA_DB_PUSH is set to "true"
+# Push schema changes if PRISMA_DB_PUSH is set to "true".
+# Set PRISMA_ACCEPT_DATA_LOSS="true" for pushes that drop columns or tables
+# (Prisma refuses those otherwise). Prisma 7 no longer generates the client on
+# push, so no --skip-generate flag is needed.
 if [ "${PRISMA_DB_PUSH}" = "true" ]; then
   echo "Pushing schema changes..."
-  npx prisma db push --skip-generate
+
+  if [ "${PRISMA_ACCEPT_DATA_LOSS}" = "true" ]; then
+    /app/node_modules/.bin/prisma db push --config /app/prisma.config.ts --accept-data-loss
+  else
+    /app/node_modules/.bin/prisma db push --config /app/prisma.config.ts
+  fi
+
   echo "Schema push complete."
 fi
 

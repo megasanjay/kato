@@ -1,0 +1,27 @@
+# Keep the build context small and free of host-specific or secret files.
+node_modules
+.output
+.nuxt
+.nitro
+.cache
+.data
+dist
+shared/generated
+
+# Secrets and local env files (pass runtime config via environment variables)
+.env
+.env.*
+!.env.example
+
+# VCS, editor, and OS noise
+.git
+.github
+.vscode
+.idea
+.fleet
+.DS_Store
+*.log
+
+# Local database volumes
+postgres-data
+redis-data
