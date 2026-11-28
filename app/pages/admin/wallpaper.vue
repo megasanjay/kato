@@ -438,7 +438,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
             {{
               stats.lastScheduled
                 ? dayjs(stats.lastScheduled).format("MMM D")
-                : "—"
+                : "-"
             }}
           </p>
         </div>
@@ -706,7 +706,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                 </div>
 
                 <UTooltip
-                  :text="`Text is ${wallpaper.colorMode} — click to switch`"
+                  :text="`Text is ${wallpaper.colorMode} - click to switch`"
                 >
                   <button
                     type="button"
