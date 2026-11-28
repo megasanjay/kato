@@ -66,8 +66,10 @@ COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY scripts/start.sh /app/scripts/start.sh
 RUN chmod +x /app/scripts/start.sh
 
+# HOST is intentionally left unset: Node then listens on `::` (IPv4 + IPv6).
+# Pinning HOST=0.0.0.0 makes it IPv4-only, and Alpine resolves `localhost` to
+# ::1, which breaks in-container healthchecks like `wget http://localhost:3000/`.
 ENV NODE_ENV=production \
-  HOST=0.0.0.0 \
   PORT=3000
 
 EXPOSE 3000
