@@ -28,32 +28,42 @@ type RssFeedItem = {
   feedTitle: string;
 };
 
-const USER_FEED_LIMIT = 10;
+const {
+  public: { limits },
+} = useRuntimeConfig();
+const FEED_LIMIT = limits.rss.userFeedLimit;
 
 const toast = useToast();
 const dayjs = useDayjs();
+
 const feedUrl = ref("");
+const addError = ref<string | null>(null);
 const isAdding = ref(false);
 const removingFeedId = ref<string | null>(null);
-const unsubscribeConfirmFeedId = ref<string | null>(null);
+const confirmFeedId = ref<string | null>(null);
+const selectedFeedId = ref<string | null>(null);
 
-const {
-  data: subscriptionsData,
-  error: subscriptionsError,
-  status: subscriptionsStatus,
-  refresh: refreshSubscriptions,
-} = await useFetch<RssSubscription[]>("/api/rss/subscriptions", {
-  method: "GET",
-});
-
+// Loaded first: this request refreshes stale feeds, so the subscription list
+// below picks up their new post counts and "Updated" times.
 const {
   data: itemsData,
   error: itemsError,
   status: itemsStatus,
   refresh: refreshItems,
 } = await useFetch<RssFeedItem[]>("/api/rss", {
-  method: "GET",
+  // Filtering asks the server for that feed's own latest posts, since the
+  // unfiltered list only holds the newest posts across every feed.
+  query: computed(() =>
+    selectedFeedId.value ? { feedId: selectedFeedId.value } : {},
+  ),
 });
+
+const {
+  data: subscriptionsData,
+  error: subscriptionsError,
+  status: subscriptionsStatus,
+  refresh: refreshSubscriptions,
+} = await useFetch<RssSubscription[]>("/api/rss/subscriptions");
 
 if (subscriptionsError.value) {
   toast.add({
@@ -78,88 +88,139 @@ if (itemsError.value) {
 const subscriptions = computed(() => subscriptionsData.value ?? []);
 const items = computed(() => itemsData.value ?? []);
 
-const remainingSlots = computed(
-  () => USER_FEED_LIMIT - subscriptions.value.length,
+const isFull = computed(() => subscriptions.value.length >= FEED_LIMIT);
+const usage = computed(() =>
+  Math.min(subscriptions.value.length / FEED_LIMIT, 1),
 );
 
-const feedDisplayName = (feed: RssSubscription) => {
-  const title = feed.title.trim();
-
-  if (title.length > 0) {
-    return title;
-  }
-
+const hostnameOf = (url: string) => {
   try {
-    return new URL(feed.url).hostname;
+    return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return feed.url;
+    return url;
   }
 };
 
-const formatDateTime = (value: string | null) => {
-  if (!value) return "Never";
+const feedName = (feed: { title: string; url: string }) =>
+  feed.title.trim() || hostnameOf(feed.url);
 
-  return dayjs(value).format("MMM D, YYYY h:mm A");
+// Each feed gets a stable generated avatar so its card, filter chip and posts
+// read as one at a glance. The seed is a hash of the URL, so DiceBear never
+// sees which feeds someone follows.
+const avatarFor = (url: string) => {
+  let hash = 0;
+
+  for (const char of url) {
+    hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  }
+
+  const seed = (hash >>> 0).toString(36);
+
+  return `https://api.dicebear.com/11.x/loops/svg?seed=${seed}&animation=true`;
 };
 
-const daysAgo = (date: string) => {
-  const d = dayjs().diff(dayjs(date), "day");
-
-  if (d < 1) {
-    return "Today";
-  } else if (d === 1) {
-    return "Yesterday";
-  } else {
-    return `${d} days ago`;
+// Drop the filter if the selected feed goes away (e.g. after unsubscribing).
+watch(subscriptions, (list) => {
+  if (
+    selectedFeedId.value &&
+    !list.some(({ id }) => id === selectedFeedId.value)
+  ) {
+    selectedFeedId.value = null;
   }
+});
+
+const feedFilters = computed<
+  { id: string | null; label: string; avatar?: string }[]
+>(() => [
+  { id: null, label: "All feeds" },
+  ...subscriptions.value.map((feed) => ({
+    id: feed.id,
+    label: feedName(feed),
+    avatar: avatarFor(feed.url),
+  })),
+]);
+
+// Guards against showing another feed's posts while a filtered fetch is in flight.
+const visibleItems = computed(() =>
+  selectedFeedId.value
+    ? items.value.filter(({ feedId }) => feedId === selectedFeedId.value)
+    : items.value,
+);
+
+const dayLabel = (date: string) => {
+  const day = dayjs(date).startOf("day");
+  const today = dayjs().startOf("day");
+
+  if (day.isSame(today)) return "Today";
+  if (day.isSame(today.subtract(1, "day"))) return "Yesterday";
+  if (day.year() === today.year()) return day.format("dddd, MMMM D");
+
+  return day.format("MMMM D, YYYY");
+};
+
+// Items arrive newest first, so consecutive grouping keeps the order intact.
+const groupedItems = computed(() => {
+  const groups: { label: string; items: RssFeedItem[] }[] = [];
+
+  for (const item of visibleItems.value) {
+    const label = dayLabel(item.pubDate);
+    const last = groups.at(-1);
+
+    if (last?.label === label) {
+      last.items.push(item);
+    } else {
+      groups.push({ label, items: [item] });
+    }
+  }
+
+  return groups;
+});
+
+const lastUpdated = (feed: RssSubscription) =>
+  feed.lastFetchedAt
+    ? `Updated ${dayjs(feed.lastFetchedAt).fromNow()}`
+    : "Not fetched yet";
+
+const ADD_ERRORS: Record<number, string> = {
+  409: "You're already subscribed to this feed.",
+  403: `You can follow up to ${FEED_LIMIT} feeds. Remove one to add another.`,
+  422: "That URL couldn't be fetched or read as an RSS or Atom feed.",
 };
 
 const addFeed = async () => {
   const trimmed = feedUrl.value.trim();
 
-  if (!trimmed || isAdding.value || remainingSlots.value <= 0) {
+  if (!trimmed || isAdding.value || isFull.value) return;
+
+  if (!URL.canParse(trimmed)) {
+    addError.value = "Enter a full URL, including https://";
     return;
   }
 
+  addError.value = null;
   isAdding.value = true;
 
   try {
-    await $fetch<{ id: string; url: string; title: string }>("/api/rss", {
-      method: "POST",
-      body: { url: trimmed },
-    });
+    const created = await $fetch<{ id: string; url: string; title: string }>(
+      "/api/rss",
+      { method: "POST", body: { url: trimmed } },
+    );
 
     feedUrl.value = "";
 
     await Promise.all([refreshSubscriptions(), refreshItems()]);
 
     toast.add({
-      title: "Feed subscribed",
-      description: "Your RSS feed was added successfully.",
+      title: "Feed added",
+      description: `Now following ${feedName(created)}.`,
       color: "success",
     });
   } catch (cause: unknown) {
     const status = (cause as { statusCode?: number })?.statusCode;
 
-    toast.add({
-      title:
-        status === 409
-          ? "Already subscribed"
-          : status === 403
-            ? "Feed limit reached"
-            : status === 422
-              ? "Could not fetch feed"
-              : "Failed to add feed",
-      description:
-        status === 409
-          ? "You are already subscribed to this feed."
-          : status === 403
-            ? "You can subscribe to up to 10 feeds."
-            : status === 422
-              ? "That URL could not be fetched or parsed as RSS/Atom."
-              : "Please verify the feed URL and try again.",
-      color: "error",
-    });
+    addError.value =
+      (status && ADD_ERRORS[status]) ||
+      "Something went wrong. Check the URL and try again.";
   } finally {
     isAdding.value = false;
   }
@@ -173,15 +234,15 @@ const unsubscribe = async (feed: RssSubscription) => {
   try {
     await $fetch(`/api/rss/${feed.id}`, { method: "DELETE" });
 
+    confirmFeedId.value = null;
+
     await Promise.all([refreshSubscriptions(), refreshItems()]);
 
     toast.add({
       title: "Unsubscribed",
-      description: `Removed ${feedDisplayName(feed)} from your subscriptions.`,
+      description: `Removed ${feedName(feed)} from your feeds.`,
       color: "success",
     });
-
-    unsubscribeConfirmFeedId.value = null;
   } catch (cause: unknown) {
     const status = (cause as { statusCode?: number })?.statusCode;
 
@@ -200,135 +261,182 @@ const unsubscribe = async (feed: RssSubscription) => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-8">
     <UPageHeader
       title="RSS Feeds"
-      description="Manage your RSS feed subscriptions here."
+      description="Follow the sites you read. New posts appear in the RSS tab on your home page."
     />
 
-    <UCard title="Subscribe">
-      <div class="space-y-4">
-        <p class="text-toned text-sm">
-          Add an RSS or Atom feed URL. You can subscribe to up to
-          {{ USER_FEED_LIMIT }} feeds.
-        </p>
+    <!-- Add a feed -->
+    <UCard :ui="{ body: 'space-y-4' }">
+      <form
+        class="flex flex-col gap-3 sm:flex-row sm:items-start"
+        @submit.prevent="addFeed"
+      >
+        <UFormField
+          class="flex-1"
+          name="feedUrl"
+          :error="addError ?? undefined"
+          :help="
+            isFull
+              ? `You've reached the ${FEED_LIMIT}-feed limit. Remove a feed to add another.`
+              : undefined
+          "
+        >
+          <UInput
+            v-model="feedUrl"
+            type="url"
+            size="lg"
+            class="w-full"
+            icon="material-symbols:rss-feed"
+            placeholder="https://example.com/feed.xml"
+            aria-label="Feed URL"
+            :disabled="isFull"
+            @update:model-value="addError = null"
+          />
+        </UFormField>
 
-        <div class="flex flex-col gap-3 md:flex-row md:items-end">
-          <UFormField class="flex-1" label="Feed URL" name="feedUrl">
-            <UInput
-              v-model="feedUrl"
-              type="url"
-              placeholder="https://example.com/feed.xml"
-              @keydown.enter="addFeed"
-            />
-          </UFormField>
+        <UButton
+          type="submit"
+          size="lg"
+          icon="material-symbols:add"
+          class="justify-center"
+          :loading="isAdding"
+          :disabled="!feedUrl.trim() || isFull"
+        >
+          Add feed
+        </UButton>
+      </form>
 
-          <UButton
-            color="primary"
-            icon="material-symbols:add"
-            :loading="isAdding"
-            :disabled="!feedUrl.trim() || remainingSlots <= 0"
-            @click="addFeed"
-          >
-            Subscribe
-          </UButton>
+      <div class="space-y-1.5">
+        <div class="bg-accented h-1 overflow-hidden rounded-full">
+          <div
+            class="h-full rounded-full transition-[width] duration-500"
+            :class="isFull ? 'bg-warning' : 'bg-inverted'"
+            :style="{ width: `${usage * 100}%` }"
+          />
         </div>
 
-        <p class="text-muted text-xs">
-          {{ subscriptions.length }} / {{ USER_FEED_LIMIT }} subscribed ·
-
-          <span v-if="remainingSlots > 0">{{ remainingSlots }} slots left</span>
-
-          <span v-else class="text-warning">limit reached</span>
+        <p class="text-muted flex justify-between text-[11px] tabular-nums">
+          <span>{{ subscriptions.length }} of {{ FEED_LIMIT }} feeds</span>
+          <span :class="{ 'text-warning': isFull }">
+            {{
+              isFull
+                ? "Limit reached"
+                : `${FEED_LIMIT - subscriptions.length} left`
+            }}
+          </span>
         </p>
       </div>
     </UCard>
 
-    <UCard title="Your Subscriptions">
+    <!-- Subscriptions -->
+    <section class="space-y-3">
+      <div>
+        <h2 class="text-highlighted text-base font-semibold">Your feeds</h2>
+        <p class="text-muted text-sm">
+          Feeds refresh automatically, at most every
+          {{ limits.rss.refreshMinutes }} minutes.
+        </p>
+      </div>
+
       <div
         v-if="subscriptionsStatus === 'pending' && !subscriptions.length"
-        class="text-muted py-6 text-center text-sm"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2"
       >
-        Loading subscriptions...
+        <USkeleton v-for="i in 2" :key="i" class="h-19 rounded-lg" />
       </div>
 
       <div
-        v-else-if="subscriptions.length === 0"
-        class="text-muted py-6 text-center text-sm"
+        v-else-if="!subscriptions.length"
+        class="border-default flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center"
       >
-        You do not have any RSS subscriptions yet.
+        <UIcon name="material-symbols:rss-feed" class="text-muted size-8" />
+        <p class="text-highlighted text-sm font-medium">No feeds yet</p>
+        <p class="text-muted max-w-sm text-sm">
+          Paste the address of a blog, news site or podcast feed above to start
+          following it.
+        </p>
       </div>
 
-      <div v-else class="divide-default -my-2 divide-y">
-        <div
+      <ul v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <li
           v-for="feed in subscriptions"
           :key="feed.id"
-          class="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center"
+          class="border-default flex items-center gap-3 rounded-lg border p-3"
+          :class="{ 'opacity-50': removingFeedId === feed.id }"
         >
-          <div class="min-w-0 space-y-0.5">
+          <img
+            :src="avatarFor(feed.url)"
+            alt=""
+            class="size-10 shrink-0 rounded-md"
+            loading="lazy"
+          />
+
+          <div class="min-w-0 flex-1">
             <p class="text-highlighted truncate text-sm font-medium">
-              {{ feedDisplayName(feed) }}
+              {{ feedName(feed) }}
             </p>
-
-            <p class="text-muted truncate text-sm">
-              {{ feed.url }}
+            <p class="text-muted truncate text-xs">
+              {{ hostnameOf(feed.url) }}
             </p>
-
-            <p class="text-dimmed text-xs">
-              {{ feed.itemCount }} items, last fetched
-              {{ formatDateTime(feed.lastFetchedAt) }}
+            <p class="text-dimmed truncate text-[11px]">
+              {{ feed.itemCount }}
+              {{ feed.itemCount === 1 ? "post" : "posts" }} ·
+              {{ lastUpdated(feed) }}
             </p>
           </div>
 
-          <div class="flex shrink-0 items-center gap-2">
-            <UButton
-              :to="feed.url"
-              target="_blank"
-              size="xs"
-              variant="soft"
-              color="neutral"
-              icon="material-symbols:open-in-new"
-            >
-              Open
-            </UButton>
+          <div class="flex shrink-0 items-center">
+            <UTooltip text="Open feed">
+              <UButton
+                :to="feed.url"
+                target="_blank"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="material-symbols:open-in-new"
+                :aria-label="`Open ${feedName(feed)} feed`"
+              />
+            </UTooltip>
 
             <UPopover
-              :open="unsubscribeConfirmFeedId === feed.id"
-              mode="click"
-              @update:open="
-                (open) => (unsubscribeConfirmFeedId = open ? feed.id : null)
-              "
+              :open="confirmFeedId === feed.id"
+              @update:open="(open) => (confirmFeedId = open ? feed.id : null)"
             >
               <UButton
-                size="xs"
-                variant="soft"
-                color="error"
+                color="neutral"
+                variant="ghost"
+                size="sm"
                 icon="material-symbols:delete-outline"
-                :loading="removingFeedId === feed.id"
+                class="hover:text-error"
+                :aria-label="`Unsubscribe from ${feedName(feed)}`"
                 :disabled="Boolean(removingFeedId)"
-              >
-                Unsubscribe
-              </UButton>
+              />
 
               <template #content>
-                <div class="w-60 p-4">
-                  <p class="text-default text-sm">
-                    Unsubscribe from {{ feedDisplayName(feed) }}?
-                  </p>
+                <div class="w-64 space-y-3 p-4">
+                  <div class="space-y-1">
+                    <p class="text-highlighted text-sm font-medium">
+                      Unsubscribe?
+                    </p>
+                    <p class="text-muted text-xs">
+                      {{ feedName(feed) }} and its posts will be removed from
+                      your home page.
+                    </p>
+                  </div>
 
-                  <div class="mt-3 flex justify-end gap-2">
+                  <div class="flex justify-end gap-2">
                     <UButton
                       label="Cancel"
                       color="neutral"
-                      variant="soft"
+                      variant="ghost"
                       size="xs"
-                      @click="unsubscribeConfirmFeedId = null"
+                      @click="confirmFeedId = null"
                     />
-
                     <UButton
                       label="Unsubscribe"
                       color="error"
-                      variant="solid"
                       size="xs"
                       :loading="removingFeedId === feed.id"
                       @click="unsubscribe(feed)"
@@ -338,55 +446,131 @@ const unsubscribe = async (feed: RssSubscription) => {
               </template>
             </UPopover>
           </div>
-        </div>
-      </div>
-    </UCard>
-
-    <UCard title="Latest Items">
-      <div
-        v-if="itemsStatus === 'pending' && !items.length"
-        class="text-muted py-6 text-center text-sm"
-      >
-        Loading latest items...
-      </div>
-
-      <div
-        v-else-if="items.length === 0"
-        class="text-muted py-6 text-center text-sm"
-      >
-        No RSS items found yet.
-      </div>
-
-      <ul v-else class="-mx-3 space-y-0.5">
-        <li
-          v-for="item in items"
-          :key="item.id"
-          class="hover:bg-elevated list-none rounded-lg px-3 py-2 transition-colors"
-        >
-          <NuxtLink
-            :href="item.link || '#'"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex items-center justify-between gap-3"
-          >
-            <div class="min-w-0">
-              <p class="text-default truncate text-sm font-medium">
-                {{ item.title || "(untitled)" }}
-              </p>
-
-              <p class="text-muted truncate text-xs">
-                {{ item.feedTitle || item.feedUrl }}
-              </p>
-            </div>
-
-            <UTooltip :text="formatDateTime(item.pubDate)">
-              <p class="text-dimmed shrink-0 text-xs">
-                {{ daysAgo(item.pubDate) }}
-              </p>
-            </UTooltip>
-          </NuxtLink>
         </li>
       </ul>
-    </UCard>
+    </section>
+
+    <!-- Latest posts -->
+    <section v-if="subscriptions.length || items.length" class="space-y-3">
+      <div>
+        <h2 class="text-highlighted text-base font-semibold">Latest posts</h2>
+        <p class="text-muted text-sm">
+          {{
+            selectedFeedId
+              ? `The ${limits.rss.itemsPerFeed} most recent posts from this feed.`
+              : `The ${limits.rss.itemsPerFeed} most recent posts across your feeds.`
+          }}
+        </p>
+      </div>
+
+      <div
+        v-if="subscriptions.length > 1"
+        class="flex flex-wrap gap-2"
+        role="radiogroup"
+        aria-label="Filter posts by feed"
+      >
+        <button
+          v-for="option in feedFilters"
+          :key="option.id ?? 'all'"
+          type="button"
+          role="radio"
+          :aria-checked="selectedFeedId === option.id"
+          class="inline-flex max-w-48 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          :class="
+            selectedFeedId === option.id
+              ? 'border-inverted bg-inverted text-inverted'
+              : 'border-default text-toned hover:border-accented hover:bg-elevated/50'
+          "
+          @click="selectedFeedId = option.id"
+        >
+          <img
+            v-if="option.avatar"
+            :src="option.avatar"
+            alt=""
+            class="-ml-1.5 size-4 shrink-0 rounded-md"
+          />
+          <span class="truncate">{{ option.label }}</span>
+        </button>
+      </div>
+
+      <div v-if="itemsStatus === 'pending' && !items.length" class="space-y-2">
+        <USkeleton v-for="i in 4" :key="i" class="h-16 rounded-lg" />
+      </div>
+
+      <div
+        v-else-if="!visibleItems.length"
+        class="border-default text-muted rounded-lg border border-dashed px-4 py-8 text-center text-sm"
+      >
+        {{
+          selectedFeedId
+            ? "This feed hasn't published anything yet."
+            : "No posts yet. They'll show up here once your feeds publish something."
+        }}
+      </div>
+
+      <div
+        v-else
+        class="space-y-6"
+        :class="{ 'opacity-60': itemsStatus === 'pending' }"
+      >
+        <div v-for="group in groupedItems" :key="group.label" class="space-y-1">
+          <h3
+            class="text-muted px-3 text-xs font-medium tracking-wide uppercase"
+          >
+            {{ group.label }}
+          </h3>
+
+          <ul class="space-y-0.5">
+            <li v-for="item in group.items" :key="item.id">
+              <ULink
+                :to="item.link || undefined"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group hover:bg-elevated/60 flex gap-3 rounded-lg px-3 py-2.5 transition-colors"
+              >
+                <img
+                  :src="avatarFor(item.feedUrl)"
+                  alt=""
+                  class="mt-0.5 size-7 shrink-0 rounded-md"
+                  loading="lazy"
+                />
+
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <p
+                    class="text-highlighted line-clamp-1 text-sm font-medium group-hover:underline"
+                  >
+                    {{ item.title || "Untitled post" }}
+                  </p>
+
+                  <p
+                    v-if="item.description"
+                    class="text-muted line-clamp-2 text-xs leading-relaxed"
+                  >
+                    {{ item.description }}
+                  </p>
+
+                  <p class="text-dimmed truncate text-[11px]">
+                    {{ item.feedTitle || hostnameOf(item.feedUrl) }}
+                    <span aria-hidden="true">·</span>
+                    <UTooltip
+                      :text="dayjs(item.pubDate).format('MMM D, YYYY h:mm A')"
+                    >
+                      <time :datetime="item.pubDate">
+                        {{ dayjs(item.pubDate).format("h:mm A") }}
+                      </time>
+                    </UTooltip>
+                  </p>
+                </div>
+
+                <UIcon
+                  name="material-symbols:arrow-outward"
+                  class="text-muted mt-0.5 size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                />
+              </ULink>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </div>
 </template>

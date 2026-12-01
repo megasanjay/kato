@@ -4,6 +4,14 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-01-16",
   css: ["~/assets/css/main.css"],
   devtools: { enabled: true },
+  nitro: {
+    // Runs inside the server process (and so inside the Docker container).
+    // The task only refreshes feeds older than limits.rss.refreshMinutes.
+    experimental: { tasks: true },
+    scheduledTasks: {
+      "*/15 * * * *": ["rss:refresh"],
+    },
+  },
   modules: ["@nuxt/ui", "nuxt-auth-utils", "dayjs-nuxt", "@nuxt/eslint"],
   dayjs: {
     locales: ["en"],
@@ -32,6 +40,7 @@ export default defineNuxtConfig({
           userFeedLimit: 10,
           itemsPerFeed: 20,
           staleHours: 6,
+          refreshMinutes: 60,
           feedTitleMaxLength: 200,
           itemTitleMaxLength: 500,
           itemDescriptionMaxLength: 1000,
