@@ -31,6 +31,11 @@ export default defineNuxtConfig({
           titleMaxLength: 120,
           noteMaxLength: 500,
           todoMaxLength: 500,
+          habitMaxLength: 100,
+        },
+        habit: {
+          habitLimit: 20,
+          historyDays: 371, // covers the 53-week year view
         },
         countdown: {
           recurrenceMin: 1,

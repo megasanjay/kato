@@ -3,6 +3,7 @@ import type { TabItem } from "~/components/tab/TabWrapper.vue";
 
 const tabs: TabItem[] = [
   { label: "To Do", value: "todo", icon: "i-lucide-list-check" },
+  { label: "Habits", value: "habits", icon: "i-lucide-calendar-check" },
   { label: "Pomodoro", value: "pomodoro", icon: "arcticons:pomodoro" },
   { label: "Notes", value: "notes", icon: "glyphs:note-pad-1-bold" },
   { label: "Countdown", value: "countdown", icon: "basil:timer-solid" },
@@ -49,6 +50,10 @@ watch(activeTab, (newVal) => {
     <Transition name="fast-fade-blur" appear mode="out-in">
       <div v-if="activeTab === 'todo'" class="pt-1">
         <TabToDo />
+      </div>
+
+      <div v-else-if="activeTab === 'habits'" class="pt-1">
+        <TabHabits />
       </div>
 
       <div v-else-if="activeTab === 'pomodoro'" class="pt-1">

@@ -33,43 +33,51 @@ const sections = [
   {
     title: "4. Your content",
     body: [
-      "You keep ownership of the content you add to Kato, such as notes, todos, countdowns and RSS feed subscriptions.",
+      "You keep ownership of the content you add to Kato, such as notes, todos, habits and the days you complete them, countdowns and RSS feed subscriptions.",
       "You give us permission to store, process and display that content only as needed to run the service for you.",
     ],
   },
   {
-    title: "5. Acceptable use",
+    title: "5. Sharing your content",
+    body: [
+      "Kato lets you share some of your content outside the service, for example by exporting a habit streak as an image or posting a text version of it on X. Images are created on your device, and Kato never posts on your behalf: sharing on X opens X's own post screen, and nothing is published unless you choose to post it.",
+      "You decide what to share and are responsible for it. Anything you post on another service is subject to that service's own terms and policies, and we cannot remove it for you.",
+      'Shared images and posts include a "kato.day" credit to show where they came from.',
+    ],
+  },
+  {
+    title: "6. Acceptable use",
     body: [
       "Do not use Kato to break the law, infringe on the rights of others, distribute malware, or attempt to access accounts or systems you are not authorized to use.",
       "Do not interfere with the service, including by scraping it at high volume or attempting to overload or disrupt it.",
     ],
   },
   {
-    title: "6. Third-party content",
+    title: "7. Third-party content",
     body: [
       "Kato shows content from third parties, including wallpapers and articles from RSS feeds you subscribe to. That content belongs to its respective owners, and we are not responsible for its accuracy or availability.",
     ],
   },
   {
-    title: "7. Availability and changes",
+    title: "8. Availability and changes",
     body: [
       "We may change, suspend or discontinue any part of Kato at any time. We aim to keep the service running smoothly but do not guarantee it will always be available or free of errors.",
     ],
   },
   {
-    title: "8. Termination",
+    title: "9. Termination",
     body: [
       "You can stop using Kato at any time. We may suspend or close accounts that violate these terms.",
     ],
   },
   {
-    title: "9. Disclaimer and limitation of liability",
+    title: "10. Disclaimer and limitation of liability",
     body: [
       'Kato is provided "as is" without warranties of any kind. To the fullest extent permitted by law, we are not liable for any indirect, incidental or consequential damages, or for any loss of data, arising from your use of the service.',
     ],
   },
   {
-    title: "10. Changes to these terms",
+    title: "11. Changes to these terms",
     body: [
       "We may update these terms from time to time. When we do, we will update the date at the top of this page. Continuing to use Kato after an update means you accept the revised terms.",
     ],

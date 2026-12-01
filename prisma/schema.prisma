@@ -90,6 +90,7 @@ model User {
     notes        Note[]
     countdowns   Countdown[]
     userRssFeeds UserRssFeed[]
+    habits       Habit[]
 }
 
 model CurrentView {
@@ -198,4 +199,33 @@ model RssFeedItem {
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+}
+
+model Habit {
+    id String @id @default(cuid(2))
+
+    userId String
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    name String
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    completions HabitCompletion[]
+}
+
+model HabitCompletion {
+    id String @id @default(cuid(2))
+
+    habitId String
+    habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+    // Calendar day in the user's local timezone, formatted "YYYY-MM-DD".
+    // Stored as a string so "today" is decided by the client, not the server.
+    date String
+
+    createdAt DateTime @default(now())
+
+    @@unique([habitId, date])
 }
