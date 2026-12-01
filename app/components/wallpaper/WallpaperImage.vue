@@ -10,6 +10,7 @@ const PARALLAX_STRENGTH = 0.02;
 const dayjs = useDayjs();
 const toast = useToast();
 const isImageLoaded = ref(false);
+const blurhashDataUrl = ref<string | null>(null);
 const wallpaperImg = useTemplateRef<HTMLImageElement>("wallpaperImg");
 const props = withDefaults(
   defineProps<{
@@ -100,71 +101,18 @@ const blurhashBgColor = computed(() => {
   }
 });
 
-// Rendered on the server as an inline style so the placeholder is in the very
-// first paint, before Tailwind or any JS has loaded.
-const blurhashDataUrl = computed(() =>
-  blurhashToDataUrl(image.value?.blurhash),
-);
-
-const containerStyle = computed(() => ({
-  backgroundColor: blurhashBgColor.value,
-  backgroundImage: blurhashDataUrl.value
-    ? `url("${blurhashDataUrl.value}")`
-    : undefined,
-  backgroundSize: "cover",
-  backgroundPosition: "center",
-}));
-
-// Start downloading the wallpaper as soon as the HTML arrives instead of after
-// the stylesheets and the <img> are parsed. crossorigin must match the <img> so
-// the preloaded response is reused.
-// The preconnect (DNS + TCP + TLS to the image host) is hoisted above the
-// stylesheets by unhead, so the handshake is under way before the preload is
-// even parsed. crossorigin must match too, or the browser opens a second
-// connection for the anonymous-CORS request.
-const wallpaperOrigin = computed(() => {
-  if (!wallpaperUrl.value) return null;
-  try {
-    return new URL(wallpaperUrl.value).origin;
-  } catch {
-    return null; // relative URL - same origin, nothing to preconnect
-  }
-});
-
-useHead(() => ({
-  htmlAttrs: { style: `background-color: ${blurhashBgColor.value}` },
-  link: wallpaperUrl.value
-    ? [
-        ...(wallpaperOrigin.value
-          ? [
-              {
-                rel: "preconnect",
-                href: wallpaperOrigin.value,
-                crossorigin: "anonymous" as const,
-              },
-            ]
-          : []),
-        {
-          rel: "preload",
-          as: "image",
-          href: wallpaperUrl.value,
-          crossorigin: "anonymous",
-          fetchpriority: "high",
-        },
-      ]
-    : [],
-}));
-
-// Wait for the image to be decoded before fading it in, so the fade doesn't
-// start on a frame that is still decoding (which shows as a hitch or a pop).
-const onImageLoad = async () => {
-  const img = wallpaperImg.value;
-  try {
-    await img?.decode();
-  } catch {
-    // decode() can reject for images that are still fine to show.
-  }
-  if (img?.src) isImageLoaded.value = true;
+const paintBlurhash = (hash: string) => {
+  const W = 32;
+  const H = 18;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  const pixels = decode(hash, W, H);
+  const imageData = ctx.createImageData(W, H);
+  imageData.data.set(pixels);
+  ctx.putImageData(imageData, 0, 0);
+  blurhashDataUrl.value = canvas.toDataURL();
 };
 
 watch(
@@ -176,10 +124,12 @@ watch(
 );
 
 onMounted(() => {
-  // The image may have finished loading before hydration, in which case @load
-  // already fired with no listener attached.
-  if (wallpaperImg.value?.complete && wallpaperImg.value.naturalWidth > 0) {
-    onImageLoad();
+  const hash = image.value?.blurhash;
+  if (hash) paintBlurhash(hash);
+
+  // If the image was already cached by the browser, @load won't fire again.
+  if (wallpaperImg.value?.complete) {
+    isImageLoaded.value = true;
   }
 });
 
@@ -204,8 +154,17 @@ const overlayClass = computed(() => {
 <template>
   <div
     class="background-image-container absolute inset-0 z-0 overflow-hidden"
-    :style="containerStyle"
+    :style="{ backgroundColor: blurhashBgColor }"
   >
+    <img
+      v-if="blurhashDataUrl"
+      class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
+      :class="isImageLoaded ? 'opacity-0' : 'opacity-100'"
+      :src="blurhashDataUrl"
+      alt=""
+      aria-hidden="true"
+    />
+
     <img
       v-show="wallpaperUrl"
       ref="wallpaperImg"
@@ -213,9 +172,8 @@ const overlayClass = computed(() => {
       :class="isImageLoaded ? 'opacity-100' : 'opacity-0'"
       :src="wallpaperUrl ?? undefined"
       crossorigin="anonymous"
-      fetchpriority="high"
       alt="Wallpaper"
-      @load="onImageLoad"
+      @load="isImageLoaded = true"
       @error="isImageLoaded = false"
     />
 
