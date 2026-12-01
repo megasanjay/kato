@@ -1,14 +1,18 @@
 <script lang="ts" setup>
+// Today's wallpaper with its Unsplash credit, plus the last week of wallpapers.
+import { decode } from "blurhash";
+
 definePageMeta({
   middleware: ["auth"],
   layout: "settings",
+  fillHeight: true,
 });
 
 useSeoMeta({
-  title: "Wallpaper Details",
+  title: "Wallpaper",
 });
 
-type CurrentWallpaper = {
+type Wallpaper = {
   username: string;
   city: string;
   country: string;
@@ -21,160 +25,353 @@ type CurrentWallpaper = {
   blurhash: string;
 };
 
+const HISTORY_LENGTH = 7;
+// Unsplash's attribution guidelines ask for these on every link back to them.
+const UTM_PARAMS = { utm_source: "kato", utm_medium: "referral" };
+
 const dayjs = useDayjs();
 const toast = useToast();
 const today = dayjs().format("YYYY-MM-DD");
 
-const { data, error, status } = await useFetch<CurrentWallpaper>(
-  `/api/wallpaper/${today}`,
+const { data, error, status } = await useFetch<Wallpaper[]>(
+  "/api/wallpaper/recent",
   {
-    method: "GET",
-    transform: (value) =>
-      typeof value === "string"
-        ? (JSON.parse(value) as CurrentWallpaper)
-        : value,
+    key: `wallpaper-recent-${today}`,
+    query: { before: today, limit: HISTORY_LENGTH },
   },
 );
 
 if (error.value) {
   toast.add({
-    title: "Unable to load wallpaper details",
+    title: "Unable to load wallpapers",
     description:
       error.value.data?.message ||
-      "An error occurred while loading the current wallpaper.",
+      "An error occurred while loading recent wallpapers.",
     color: "error",
   });
 }
 
-const wallpaper = computed(() => data.value);
+const wallpapers = computed(() => data.value ?? []);
+const selectedDate = ref<string | null>(null);
 
-const formattedDate = computed(() => {
-  if (!wallpaper.value?.date) {
-    return "-";
-  }
-
-  return dayjs(wallpaper.value.date).format("dddd, MMMM D, YYYY");
-});
-
-const location = computed(() => {
-  if (!wallpaper.value) {
-    return "Unknown location";
-  }
-
-  const parts = [wallpaper.value.city, wallpaper.value.country].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(", ") : "Unknown location";
-});
-
-const hasUnsplashLink = computed(() =>
-  Boolean(wallpaper.value?.unsplashUrl?.trim()),
+const selected = computed(
+  () =>
+    wallpapers.value.find(({ date }) => date === selectedDate.value) ??
+    wallpapers.value[0] ??
+    null,
 );
 
-const hasPortfolioLink = computed(() =>
-  Boolean(wallpaper.value?.portfolioUrl?.trim()),
+/** Adds or replaces query params on a URL, leaving it untouched if it can't be parsed. */
+const withParams = (url: string, params: Record<string, string>) => {
+  try {
+    const parsed = new URL(url);
+    for (const [key, value] of Object.entries(params)) {
+      parsed.searchParams.set(key, value);
+    }
+
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+};
+
+// Stored URLs are Unsplash "raw" images, which accept imgix resize params.
+const sizedImage = (url: string, width: number) =>
+  withParams(url, { w: String(width), q: "75", fit: "max" });
+
+const profileUrl = (username: string) =>
+  withParams(`https://unsplash.com/@${username}`, UTM_PARAMS);
+
+const unsplashHome = withParams("https://unsplash.com", UTM_PARAMS);
+
+const capitalize = (text: string) =>
+  text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+
+const locationOf = (wallpaper: Wallpaper) =>
+  [wallpaper.city, wallpaper.country].filter(Boolean).join(", ");
+
+/** Shows the portfolio button only when it points somewhere other than the Unsplash profile. */
+const hasSeparatePortfolio = (wallpaper: Wallpaper) => {
+  const portfolio = wallpaper.portfolioUrl?.trim();
+
+  return (
+    Boolean(portfolio) &&
+    !portfolio.startsWith(`https://unsplash.com/@${wallpaper.username}`)
+  );
+};
+
+// Average blurhash color: cheap, works during SSR, and fills the frame instantly.
+const averageColor = (hash: string) => {
+  try {
+    const [r, g, b] = decode(hash, 1, 1);
+
+    return `rgb(${r},${g},${b})`;
+  } catch {
+    return undefined;
+  }
+};
+
+// Blurred previews need a canvas, so they are painted after mount.
+const blurPreviews = ref<Record<string, string>>({});
+
+const paintBlurPreview = (hash: string) => {
+  try {
+    const width = 32;
+    const height = 18;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    const imageData = context.createImageData(width, height);
+    imageData.data.set(decode(hash, width, height));
+    context.putImageData(imageData, 0, 0);
+
+    return canvas.toDataURL();
+  } catch {
+    return null;
+  }
+};
+
+// Painted after mount (so hydration matches the server); the average color
+// covers the frame until then.
+const paintBlurPreviews = (list: Wallpaper[]) => {
+  for (const { blurhash } of list) {
+    if (blurhash && !blurPreviews.value[blurhash]) {
+      const preview = paintBlurPreview(blurhash);
+      if (preview) blurPreviews.value[blurhash] = preview;
+    }
+  }
+};
+
+onMounted(() => paintBlurPreviews(wallpapers.value));
+watch(wallpapers, paintBlurPreviews);
+
+const placeholderStyle = (hash: string) => ({
+  backgroundColor: averageColor(hash),
+  backgroundImage: blurPreviews.value[hash]
+    ? `url(${blurPreviews.value[hash]})`
+    : undefined,
+});
+
+// Tracks which images have finished loading or failed, keyed by URL.
+const loaded = ref<Record<string, boolean>>({});
+const failed = ref<Record<string, boolean>>({});
+
+const markLoaded = (url: string) => {
+  loaded.value[url] = true;
+};
+
+const markFailed = (url: string) => {
+  failed.value[url] = true;
+};
+
+// Cached images can finish before hydration, so their load event never reaches Vue.
+const heroImage = useTemplateRef<HTMLImageElement>("heroImage");
+
+const heroSrc = computed(() =>
+  selected.value ? sizedImage(selected.value.url, 1600) : "",
 );
+
+onMounted(() => {
+  if (heroImage.value?.complete && heroImage.value.naturalWidth > 0) {
+    markLoaded(heroSrc.value);
+  }
+});
+
+const dateLabel = (date: string) =>
+  date === today ? "Today" : dayjs(date).format("dddd, MMMM D");
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="flex min-h-0 flex-1 flex-col gap-6">
     <UPageHeader
-      title="Wallpaper Details"
-      description="More information about the current wallpaper shown in Kato."
+      class="shrink-0"
+      title="Wallpaper"
+      description="Today's photo, who took it, and the ones that came before."
     />
 
-    <UCard>
-      <div
-        v-if="status === 'pending' && !wallpaper"
-        class="text-muted py-6 text-center text-sm"
-      >
-        Loading wallpaper details...
-      </div>
+    <USkeleton
+      v-if="status === 'pending' && !selected"
+      class="min-h-48 w-full flex-1 rounded-xl"
+    />
 
-      <div v-else-if="!wallpaper" class="text-muted py-6 text-center text-sm">
-        No wallpaper details are available for today.
-      </div>
+    <UCard
+      v-else-if="!selected"
+      :ui="{ body: 'flex flex-col items-center gap-2 py-12 text-center' }"
+    >
+      <UIcon name="material-symbols:image-not-supported" class="text-muted size-8" />
 
-      <div
-        v-else
-        class="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-8"
-      >
-        <div class="ring-default overflow-hidden rounded-xl ring">
-          <img
-            :src="wallpaper.url"
-            :alt="`Wallpaper for ${formattedDate}`"
-            class="aspect-[4/3] h-full w-full object-cover"
-          />
-        </div>
+      <p class="text-highlighted text-sm font-medium">No wallpapers yet</p>
 
-        <div class="flex flex-col gap-5">
-          <div class="space-y-1">
-            <p class="text-muted text-xs font-medium tracking-wide uppercase">
-              Date
-            </p>
-
-            <p class="text-default text-sm">
-              {{ formattedDate }}
-            </p>
-          </div>
-
-          <div class="space-y-1">
-            <p class="text-muted text-xs font-medium tracking-wide uppercase">
-              Description
-            </p>
-
-            <p class="text-default text-sm">
-              {{ wallpaper.description || "No description available." }}
-            </p>
-          </div>
-
-          <div class="space-y-1">
-            <p class="text-muted text-xs font-medium tracking-wide uppercase">
-              Photographer
-            </p>
-
-            <p class="text-default text-sm">
-              {{ wallpaper.authorName || "Unknown author" }}
-              <span v-if="wallpaper.username" class="text-muted">
-                ({{ wallpaper.username }})
-              </span>
-            </p>
-          </div>
-
-          <div class="space-y-1">
-            <p class="text-muted text-xs font-medium tracking-wide uppercase">
-              Location
-            </p>
-
-            <p class="text-default text-sm">
-              {{ location }}
-            </p>
-          </div>
-
-          <div class="mt-auto flex flex-wrap gap-2 pt-2">
-            <UButton
-              v-if="hasUnsplashLink"
-              :to="wallpaper.unsplashUrl"
-              target="_blank"
-              color="neutral"
-              variant="solid"
-              icon="material-symbols:open-in-new"
-            >
-              View on Unsplash
-            </UButton>
-
-            <UButton
-              v-if="hasPortfolioLink"
-              :to="wallpaper.portfolioUrl"
-              target="_blank"
-              color="neutral"
-              variant="outline"
-              icon="material-symbols:link"
-            >
-              Author Portfolio
-            </UButton>
-          </div>
-        </div>
-      </div>
+      <p class="text-muted text-sm">
+        Today's wallpaper hasn't been generated. Check back a little later.
+      </p>
     </UCard>
+
+    <template v-else>
+      <!-- The photo takes whatever height is left, so the page never scrolls. -->
+      <UCard
+        as="figure"
+        :ui="{
+          root: 'flex min-h-0 flex-1 flex-col overflow-hidden',
+          body: 'flex min-h-0 flex-1 flex-col p-0 sm:p-0',
+        }"
+      >
+        <div
+          class="relative min-h-48 w-full flex-1 bg-cover bg-center"
+          :style="placeholderStyle(selected.blurhash)"
+        >
+          <img
+            v-if="!failed[heroSrc]"
+            ref="heroImage"
+            :key="heroSrc"
+            :src="heroSrc"
+            :alt="capitalize(selected.description) || `Wallpaper for ${dateLabel(selected.date)}`"
+            class="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+            :class="loaded[heroSrc] ? 'opacity-100' : 'opacity-0'"
+            @load="markLoaded(heroSrc)"
+            @error="markFailed(heroSrc)"
+          />
+
+          <div
+            v-else
+            class="text-inverted absolute inset-0 flex items-center justify-center gap-2 bg-black/30 text-sm"
+          >
+            <UIcon name="material-symbols:broken-image" class="size-5" />
+            Couldn't load this image
+          </div>
+        </div>
+
+        <figcaption class="flex shrink-0 flex-col gap-4 p-4 sm:px-6 sm:py-5">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <UBadge
+                v-if="selected.date === today"
+                label="Today"
+                color="neutral"
+                variant="subtle"
+              />
+
+              <span v-else class="text-muted">
+                {{ dateLabel(selected.date) }}
+              </span>
+
+              <span
+                v-if="locationOf(selected)"
+                class="text-muted inline-flex items-center gap-1"
+              >
+                <UIcon name="material-symbols:location-on-outline" class="size-4" />
+                {{ locationOf(selected) }}
+              </span>
+            </div>
+
+            <p class="text-highlighted text-lg leading-snug font-medium text-pretty">
+              {{ capitalize(selected.description) || "Untitled photo" }}
+            </p>
+          </div>
+
+          <div
+            class="border-default flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p class="text-toned text-sm">
+              Photo by
+              <ULink
+                v-if="selected.username"
+                :to="profileUrl(selected.username)"
+                target="_blank"
+                class="text-highlighted font-medium hover:underline"
+              >
+                {{ selected.authorName || `@${selected.username}` }}
+              </ULink>
+              <span v-else class="text-highlighted font-medium">
+                {{ selected.authorName || "an unknown photographer" }}
+              </span>
+              on
+              <ULink
+                :to="unsplashHome"
+                target="_blank"
+                class="text-highlighted font-medium hover:underline"
+              >
+                Unsplash
+              </ULink>
+            </p>
+
+            <div class="flex flex-wrap gap-2">
+              <UButton
+                v-if="hasSeparatePortfolio(selected)"
+                :to="selected.portfolioUrl"
+                target="_blank"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="material-symbols:link"
+              >
+                Portfolio
+              </UButton>
+
+              <UButton
+                v-if="selected.unsplashUrl?.trim()"
+                :to="withParams(selected.unsplashUrl, UTM_PARAMS)"
+                target="_blank"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                trailing-icon="material-symbols:open-in-new"
+              >
+                View on Unsplash
+              </UButton>
+            </div>
+          </div>
+        </figcaption>
+      </UCard>
+
+      <section v-if="wallpapers.length > 1" class="shrink-0 space-y-3">
+        <h2 class="text-highlighted text-sm font-semibold">Past week</h2>
+
+        <ul class="grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-3">
+          <li v-for="wallpaper in wallpapers" :key="wallpaper.date">
+            <button
+              type="button"
+              class="group focus-visible:ring-primary w-full cursor-pointer rounded-lg text-left focus-visible:ring-2 focus-visible:outline-none"
+              :aria-pressed="wallpaper.date === selected.date"
+              :aria-label="`Show wallpaper for ${dateLabel(wallpaper.date)}`"
+              @click="selectedDate = wallpaper.date"
+            >
+              <div
+                class="relative aspect-video overflow-hidden rounded-lg bg-cover bg-center ring-2 transition"
+                :class="
+                  wallpaper.date === selected.date
+                    ? 'ring-inverted'
+                    : 'ring-transparent group-hover:ring-accented'
+                "
+                :style="placeholderStyle(wallpaper.blurhash)"
+              >
+                <img
+                  v-if="!failed[sizedImage(wallpaper.url, 320)]"
+                  :src="sizedImage(wallpaper.url, 320)"
+                  alt=""
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                  @error="markFailed(sizedImage(wallpaper.url, 320))"
+                />
+              </div>
+
+              <span
+                class="mt-1.5 block text-xs"
+                :class="
+                  wallpaper.date === selected.date
+                    ? 'text-highlighted font-medium'
+                    : 'text-muted'
+                "
+              >
+                {{ wallpaper.date === today ? "Today" : dayjs(wallpaper.date).format("ddd D") }}
+              </span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </template>
   </div>
 </template>
