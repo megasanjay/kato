@@ -6,9 +6,9 @@ import type { LegalParagraph } from "~/utils/legal";
 import { useClipboard } from "@vueuse/core";
 
 useSeoMeta({
-  title: "About & FAQ",
+  title: "About Kato: a minimal new tab page with daily wallpapers",
   description:
-    "What Kato is, how to set it as your new tab page, and answers to common questions.",
+    "Kato is a free, minimal new tab page with a new wallpaper every day, a clock, todos, habits, notes, a Pomodoro timer and RSS feeds. A calm Momentum alternative that works in any browser.",
 });
 
 const { limits } = useRuntimeConfig().public;
@@ -135,6 +135,50 @@ const activeGuide = computed(
   () => browsers.find((b) => b.value === activeBrowser.value) ?? browsers[0]!,
 );
 
+type Feature = { name: string; description: string };
+
+const features: Feature[] = [
+  {
+    name: "A new wallpaper every day",
+    description:
+      "A fresh full-screen photo greets you each morning, with an optional parallax effect. Kato switches between light and dark mode to suit it.",
+  },
+  {
+    name: "Clock and daily affirmation",
+    description:
+      "The time, front and centre, with a short affirmation that changes each day.",
+  },
+  {
+    name: "To Do",
+    description:
+      "A simple task list for today, always one click away from a new tab.",
+  },
+  {
+    name: "Habit tracker",
+    description:
+      "Tick off daily habits and see your streaks across the whole year.",
+  },
+  {
+    name: "Notes",
+    description: "Quick notes for anything you want to keep in view.",
+  },
+  {
+    name: "Pomodoro timer",
+    description:
+      "Work in focused blocks with breaks in between, right on your new tab.",
+  },
+  {
+    name: "Countdowns",
+    description:
+      "Count down to birthdays, deadlines and trips, including ones that repeat.",
+  },
+  {
+    name: "RSS feed reader",
+    description:
+      "Follow your favourite blogs and news sites and see the latest posts without leaving the page.",
+  },
+];
+
 type FaqItem = { label: string; answer: LegalParagraph[] };
 
 const faqs: FaqItem[] = [
@@ -249,6 +293,62 @@ const segmentsOf = (paragraph: LegalParagraph) =>
 
         <section class="mt-10">
           <h2 class="text-highlighted text-lg font-semibold">
+            A minimal new tab page
+          </h2>
+
+          <p class="text-default mt-3 leading-relaxed">
+            Most new tab pages are busy: news headlines, shortcuts, ads and
+            suggestions you never asked for. You open a tab to do one thing and
+            end up somewhere else. Kato takes the opposite approach. You see a
+            beautiful photo, the time and nothing else until you reach for it.
+          </p>
+
+          <p class="text-default mt-3 leading-relaxed">
+            Everything else lives in small panels that stay out of the way. Open
+            your todos or habits when you need them and close them when you
+            don't. There are no ads, no feeds chosen by an algorithm and no
+            tracking cookies.
+          </p>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="text-highlighted text-lg font-semibold">
+            What's on your new tab
+          </h2>
+
+          <dl class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <div v-for="feature in features" :key="feature.name">
+              <dt class="text-highlighted font-medium">{{ feature.name }}</dt>
+              <dd class="text-default mt-1 leading-relaxed">
+                {{ feature.description }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="text-highlighted text-lg font-semibold">
+            A Momentum alternative that works in any browser
+          </h2>
+
+          <p class="text-default mt-3 leading-relaxed">
+            If you like the idea of Momentum or other dashboard-style new tab
+            extensions, Kato will feel familiar: a daily wallpaper, the time and
+            your tasks in one calm place. The difference is that Kato is a
+            website, not an extension. It works in Chrome, Firefox, Safari, Edge
+            and Brave, on your laptop and on your phone.
+          </p>
+
+          <p class="text-default mt-3 leading-relaxed">
+            Kato is free and you don't need an account to use the clock,
+            wallpaper and Pomodoro timer. Sign up with just a username and
+            password to save your todos, habits, notes, countdowns and feeds and
+            see them on every device. No email address needed.
+          </p>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="text-highlighted text-lg font-semibold">
             Make Kato your new tab page
           </h2>
 
@@ -316,6 +416,7 @@ const segmentsOf = (paragraph: LegalParagraph) =>
           <UAccordion
             :items="faqItems"
             type="multiple"
+            :unmount-on-hide="false"
             class="mt-2"
             :ui="{ trigger: 'text-base', label: 'text-highlighted' }"
           >
