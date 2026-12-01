@@ -6,7 +6,7 @@ import { z } from "zod";
 const forgotPasswordSchema = z.object({
   username: z.string().min(1),
   code: z.string().trim(),
-  newPassword: z.string().min(8),
+  newPassword: z.string().min(8).max(256),
 });
 
 export default defineEventHandler(async (event) => {

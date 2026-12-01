@@ -5,16 +5,14 @@
 import { z } from "zod";
 
 const deleteSchema = z.object({
-  password: z.string().min(1),
+  password: z.string().min(1).max(256),
   code: z.string().trim().optional(),
 });
 
 export default defineEventHandler(async (event) => {
   const { user: sessionUser } = await requireUserSession(event);
 
-  const body = await readValidatedBody(event, (b) =>
-    deleteSchema.safeParse(b),
-  );
+  const body = await readValidatedBody(event, (b) => deleteSchema.safeParse(b));
 
   if (!body.success) {
     throw createError({

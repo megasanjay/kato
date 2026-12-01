@@ -5,7 +5,7 @@ import { z } from "zod";
 
 const loginSchema = z.object({
   username: z.string(),
-  password: z.string().min(8),
+  password: z.string().min(8).max(256),
 });
 
 export default defineEventHandler(async (event) => {

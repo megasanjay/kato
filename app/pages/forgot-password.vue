@@ -22,7 +22,7 @@ const schema = z
   .object({
     username: z.string().min(1, "Username is required"),
     code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
-    newPassword: z.string().min(8, "Must be at least 8 characters"),
+    newPassword: z.string().min(8, "Must be at least 8 characters").max(256, "Must be at most 256 characters"),
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

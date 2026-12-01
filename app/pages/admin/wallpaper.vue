@@ -587,7 +587,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
 
                 <p class="mt-0.5 text-xs text-white/70">
                   <ULink
-                    :to="todayWallpaper.portfolioUrl"
+                    :to="safeHttpUrl(todayWallpaper.portfolioUrl)"
                     target="_blank"
                     class="text-white/90 hover:text-white hover:underline"
                   >
@@ -848,7 +848,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   class="border-default mt-auto flex items-center justify-between gap-2 border-t pt-3"
                 >
                   <ULink
-                    :to="wallpaper.portfolioUrl"
+                    :to="safeHttpUrl(wallpaper.portfolioUrl)"
                     target="_blank"
                     class="text-muted hover:text-highlighted min-w-0 truncate text-xs"
                   >

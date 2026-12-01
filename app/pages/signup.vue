@@ -19,10 +19,30 @@ const loading = ref(false);
 const showPassword = ref(false);
 
 const schema = z.object({
-  username: z.string().min(1, "Username is required"),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().optional(),
-  password: z.string().min(8, "Must be at least 8 characters"),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Must be at least 3 characters")
+    .max(32, "Must be at most 32 characters")
+    .regex(/^[A-Za-z0-9_.-]+$/, "Only letters, numbers, _ . - allowed")
+    .refine(
+      (name) => !isReservedUsername(name),
+      "That username isn't available",
+    ),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(100, "Must be at most 100 characters"),
+  lastName: z
+    .string()
+    .trim()
+    .max(100, "Must be at most 100 characters")
+    .optional(),
+  password: z
+    .string()
+    .min(8, "Must be at least 8 characters")
+    .max(256, "Must be at most 256 characters"),
 });
 
 type Schema = z.output<typeof schema>;

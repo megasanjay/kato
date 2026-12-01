@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const schema = z.object({
-  url: z.url(),
+  url: z.url({ protocol: /^https?$/ }),
 });
 
 const isUniqueViolation = (cause: unknown) =>

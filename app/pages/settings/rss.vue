@@ -370,7 +370,7 @@ const unsubscribe = async (feed: RssSubscription) => {
           <div class="flex shrink-0 items-center">
             <UTooltip text="Open feed">
               <UButton
-                :to="feed.url"
+                :to="safeHttpUrl(feed.url)"
                 target="_blank"
                 color="neutral"
                 variant="ghost"
@@ -503,7 +503,7 @@ const unsubscribe = async (feed: RssSubscription) => {
           <ul class="space-y-0.5">
             <li v-for="item in group.items" :key="item.id">
               <ULink
-                :to="item.link || undefined"
+                :to="safeHttpUrl(item.link)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="group hover:bg-elevated/60 flex gap-3 rounded-lg px-3 py-2.5 transition-colors"

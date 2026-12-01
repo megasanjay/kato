@@ -492,7 +492,7 @@ const toggleBypassCache = async (feed: AdminRssFeed) => {
           </div>
 
           <UButton
-            :to="selectedFeed.url"
+            :to="safeHttpUrl(selectedFeed.url)"
             target="_blank"
             color="neutral"
             variant="ghost"
@@ -654,7 +654,7 @@ const toggleBypassCache = async (feed: AdminRssFeed) => {
             <ul v-else class="divide-default divide-y">
               <li v-for="item in currentDetail.recentItems" :key="item.id">
                 <ULink
-                  :to="item.link"
+                  :to="safeHttpUrl(item.link)"
                   target="_blank"
                   class="hover:bg-elevated/60 -mx-2 block rounded-lg px-2 py-2"
                 >

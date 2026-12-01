@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 const disableSchema = z.object({
-  password: z.string().min(1),
+  password: z.string().min(1).max(256),
   code: z.string().trim(),
 });
 

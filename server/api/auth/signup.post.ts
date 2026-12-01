@@ -2,17 +2,26 @@
 import { z } from "zod";
 
 const signupSchema = z.object({
-  username: z.string(),
-  firstName: z.string(),
-  lastName: z.string().optional(),
-  password: z.string().min(8),
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(32)
+    .regex(/^[A-Za-z0-9_.-]+$/),
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().max(100).optional(),
+  // Upper bound keeps Argon2 hashing cheap enough to not be a DoS vector.
+  password: z.string().min(8).max(256),
 });
 
 export default defineEventHandler(async (event) => {
   const session = await getUserSession(event);
 
   if ("user" in session) {
-    return sendRedirect(event, "/");
+    throw createError({
+      statusCode: 400,
+      statusMessage: "You are already signed in",
+    });
   }
 
   const body = await readValidatedBody(event, (b) => signupSchema.safeParse(b));
@@ -20,42 +29,58 @@ export default defineEventHandler(async (event) => {
   if (!body.success) {
     throw createError({
       statusCode: 400,
-      statusMessage: "Missing or invalid signup details",
+      statusMessage:
+        "Missing or invalid signup details. Usernames must be 3-32 characters (letters, numbers, _ . -) and passwords 8-256 characters.",
     });
   }
 
-  // Check if the user already exists
-  const user = await prisma.user.findUnique({
-    where: {
-      username: body.data.username,
-    },
-  });
+  const { username, firstName, lastName, password } = body.data;
 
-  if (user) {
+  if (isReservedUsername(username)) {
     throw createError({
-      statusCode: 401,
-      statusMessage: "User already exists",
+      statusCode: 400,
+      statusMessage: "That username isn't available",
     });
   }
 
-  // Create a new user
-  const hashedPassword = await hashUserPassword(body.data.password);
+  // Hash before taking the lock so the slow Argon2 step doesn't hold it.
+  const hashedPassword = await hashUserPassword(password);
 
-  const newUser = await prisma.user.create({
-    data: {
-      username: body.data.username,
-      firstName: body.data.firstName,
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(lower(${username})))`;
 
-      lastName: body.data.lastName ?? "",
-      password: hashedPassword,
-    },
-  });
+      // Reject usernames that differ only by case to prevent lookalike accounts.
+      const existingUser = await tx.user.findFirst({
+        where: { username: { equals: username, mode: "insensitive" } },
+        select: { id: true },
+      });
 
-  if (!newUser) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: "Error creating user",
+      if (existingUser) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: "User already exists",
+        });
+      }
+
+      await tx.user.create({
+        data: {
+          username,
+          firstName,
+          lastName: lastName ?? "",
+          password: hashedPassword,
+        },
+      });
     });
+  } catch (error) {
+    // Concurrent signup with the same username hit the unique constraint.
+    if ((error as { code?: string }).code === "P2002") {
+      throw createError({
+        statusCode: 409,
+        statusMessage: "User already exists",
+      });
+    }
+    throw error;
   }
 
   return { message: "User created successfully" };

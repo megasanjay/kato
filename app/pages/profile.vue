@@ -199,8 +199,8 @@ const passwordLoading = ref(false);
 
 const passwordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Current password is required"),
-    newPassword: z.string().min(8, "Must be at least 8 characters"),
+    currentPassword: z.string().min(1, "Current password is required").max(256),
+    newPassword: z.string().min(8, "Must be at least 8 characters").max(256, "Must be at most 256 characters"),
     confirmPassword: z.string(),
     code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
   })

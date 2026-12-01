@@ -3,6 +3,12 @@
  * and also imported directly by scripts/refresh-rss-feeds.ts, so it must only
  * use explicit imports and take the Prisma client as an argument.
  */
+import { lookup as dnsLookup } from "node:dns";
+import type { LookupAddress, LookupOptions } from "node:dns";
+import { get as httpGet } from "node:http";
+import type { IncomingMessage } from "node:http";
+import { get as httpsGet } from "node:https";
+import { BlockList, isIP } from "node:net";
 import Parser from "rss-parser";
 import type { PrismaClient } from "../../shared/generated/client";
 
@@ -31,134 +37,198 @@ export class FeedFetchError extends Error {}
 const FETCH_TIMEOUT_MS = 10_000;
 const REFRESH_CONCURRENCY = 4;
 const USER_AGENT = "Mozilla/5.0 (compatible; KatoRSS/1.0)";
+const MAX_REDIRECTS = 5;
+// Feeds bigger than this are almost certainly not feeds; cap memory use.
+const MAX_FEED_BYTES = 5 * 1024 * 1024;
 
-const parser = new Parser();
+// Addresses a user-supplied feed URL must never reach (SSRF protection):
+// loopback, private networks, link-local (cloud metadata), CGNAT, etc.
+const blockedAddresses = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const) {
+  blockedAddresses.addSubnet(net, prefix, "ipv4");
+}
+for (const [net, prefix] of [
+  ["::", 128],
+  ["::1", 128],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
+] as const) {
+  blockedAddresses.addSubnet(net, prefix, "ipv6");
+}
 
-export const normalizeFeedUrl = (raw: string): string => {
-  const parsed = new URL(raw.trim());
-  const path = parsed.pathname.replace(/\/$/, "");
+const isBlockedAddress = (address: string): boolean => {
+  const family = isIP(address);
 
-  return `${parsed.protocol}//${parsed.host}${path}`.toLowerCase();
-};
+  if (family === 6) {
+    // IPv4-mapped IPv6 (::ffff:127.0.0.1) - check the embedded IPv4 address.
+    const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
 
-const stripHtml = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, String.fromCharCode(34))
-    .replace(/&#039;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    if (mapped) return blockedAddresses.check(mapped[1]!, "ipv4");
 
-const parseDate = (raw: unknown): Date => {
-  if (!raw) return new Date();
-  const d = new Date(String(raw).trim());
-
-  return isNaN(d.getTime()) ? new Date() : d;
-};
-
-const asText = (value: unknown): string =>
-  typeof value === "string" ? value.trim() : "";
-
-const getObjectHref = (value: unknown): string => {
-  if (!value || typeof value !== "object") return "";
-
-  const record = value as Record<string, unknown>;
-  const direct = asText(record.href) || asText(record["@_href"]);
-
-  if (direct.length > 0) return direct;
-
-  const attrs = record.$ as Record<string, unknown> | undefined;
-
-  return asText(attrs?.href);
-};
-
-const getObjectValue = (value: unknown): string => {
-  if (!value || typeof value !== "object") return "";
-
-  const record = value as Record<string, unknown>;
-
-  return asText(record["#text"]) || asText(record._) || asText(record.value);
-};
-
-const extractLink = (item: Parser.Item): string => {
-  const direct = asText(item.link);
-
-  if (direct.length > 0) return direct;
-
-  const record = item as Record<string, unknown>;
-
-  const fromLinkObject = getObjectHref(record.link);
-
-  if (fromLinkObject.length > 0) return fromLinkObject;
-
-  const atomLink = record["atom:link"];
-
-  if (Array.isArray(atomLink)) {
-    const alternate = atomLink.find((entry) => {
-      const obj = entry as Record<string, unknown>;
-      const rel =
-        asText(obj.rel) ||
-        asText((obj.$ as Record<string, unknown> | undefined)?.rel);
-
-      return rel.length === 0 || rel === "alternate";
-    });
-
-    const fromAlternate = getObjectHref(alternate);
-
-    if (fromAlternate.length > 0) return fromAlternate;
-
-    const fromFirst = getObjectHref(atomLink[0]);
-
-    if (fromFirst.length > 0) return fromFirst;
-  } else {
-    const fromAtom = getObjectHref(atomLink);
-
-    if (fromAtom.length > 0) return fromAtom;
+    return blockedAddresses.check(address, "ipv6");
   }
 
-  const { enclosure } = record;
-
-  if (Array.isArray(enclosure)) {
-    const fromEnclosureArray = enclosure
-      .map((entry) => {
-        const obj = entry as Record<string, unknown>;
-
-        return (
-          asText(obj.url) ||
-          asText((obj.$ as Record<string, unknown> | undefined)?.url)
-        );
-      })
-      .find((url) => url.length > 0);
-
-    if (fromEnclosureArray) return fromEnclosureArray;
-  } else if (enclosure && typeof enclosure === "object") {
-    const obj = enclosure as Record<string, unknown>;
-    const fromEnclosure =
-      asText(obj.url) ||
-      asText((obj.$ as Record<string, unknown> | undefined)?.url);
-
-    if (fromEnclosure.length > 0) return fromEnclosure;
-  }
-
-  return (
-    asText(record.id) ||
-    getObjectValue(record.id) ||
-    asText(record.guid) ||
-    getObjectValue(record.guid)
-  );
+  return family === 4 ? blockedAddresses.check(address, "ipv4") : true;
 };
 
-/** Identifies an item across refreshes: by link, or title + date when there is none. */
-const itemKey = (item: { link: string; title: string; pubDate: Date }) => {
-  const link = item.link.trim();
+/**
+ * DNS lookup for outgoing feed requests that refuses non-public addresses.
+ * Node's socket calls this to resolve the host it is about to connect to, so
+ * the checked address is the one used: a hostname can't pass a check with a
+ * public IP and then rebind to a private one for the real connection.
+ */
+const publicOnlyLookup = ((
+  hostname: string,
+  options: LookupOptions,
+  callback: (
+    err: NodeJS.ErrnoException | null,
+    address: string | LookupAddress[],
+    family?: number,
+  ) => void,
+) => {
+  dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err, "");
 
-  return link.length > 0
-    ? `link:${link}`
-    : `title:${item.title}|date:${item.pubDate.toISOString()}`;
+    if (
+      addresses.length === 0 ||
+      addresses.some((a) => isBlockedAddress(a.address))
+    ) {
+      return callback(
+        Object.assign(
+          new Error(`Refusing to fetch non-public host ${hostname}`),
+          { code: "EBLOCKED" },
+        ),
+        "",
+      );
+    }
+
+    if (options.all) return callback(null, addresses);
+
+    callback(null, addresses[0]!.address, addresses[0]!.family);
+  });
+}) as typeof dnsLookup;
+
+/** Throws unless the URL is http(s) and not a literal non-public IP. */
+const assertFetchableUrl = (url: URL): void => {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Unsupported protocol ${url.protocol}`);
+  }
+
+  // Sockets skip DNS (and so publicOnlyLookup) for IP literals; check them here.
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+
+  if (isIP(host) && isBlockedAddress(host)) {
+    throw new Error(`Refusing to fetch non-public host ${url.hostname}`);
+  }
+};
+
+type FetchResult = {
+  status: number;
+  location?: string;
+  body: IncomingMessage;
+};
+
+const requestOnce = (url: URL, signal: AbortSignal): Promise<FetchResult> =>
+  new Promise((resolve, reject) => {
+    const request = (url.protocol === "https:" ? httpsGet : httpGet)(
+      url,
+      {
+        headers: { "User-Agent": USER_AGENT },
+        lookup: publicOnlyLookup,
+        signal,
+      },
+      (response) =>
+        resolve({
+          status: response.statusCode ?? 0,
+          location: response.headers.location,
+          body: response,
+        }),
+    );
+
+    request.on("error", reject);
+  });
+
+/** Reads a response body as text, failing once it passes MAX_FEED_BYTES. */
+const readLimitedText = async (body: IncomingMessage): Promise<string> => {
+  const declared = Number(body.headers["content-length"]);
+
+  if (declared > MAX_FEED_BYTES) {
+    body.destroy();
+    throw new Error("Feed is too large");
+  }
+
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  for await (const chunk of body as AsyncIterable<Buffer>) {
+    total += chunk.byteLength;
+
+    if (total > MAX_FEED_BYTES) {
+      body.destroy();
+      throw new Error("Feed is too large");
+    }
+
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+/**
+ * Downloads a feed URL as text, following up to MAX_REDIRECTS redirects. Every
+ * hop goes through the same SSRF checks, and the whole download (redirects
+ * included) shares one timeout.
+ */
+const fetchPublicText = async (raw: string): Promise<string> => {
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  let url = new URL(raw);
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    assertFetchableUrl(url);
+
+    const { status, location, body } = await requestOnce(url, signal);
+
+    if (status >= 300 && status < 400 && location) {
+      body.resume();
+      url = new URL(location, url);
+      continue;
+    }
+
+    if (status < 200 || status >= 300) {
+      body.resume();
+      throw new Error(`HTTP ${status}`);
+    }
+
+    return readLimitedText(body);
+  }
+
+  throw new Error("Too many redirects");
+};
+
+/** Keeps only absolute http(s) links, so a feed can't plant javascript: URLs. */
+const sanitizeLink = (raw: string): string => {
+  try {
+    const url = new URL(raw);
+
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
 };
 
 /** Downloads and parses a feed. Throws a FeedFetchError if either step fails. */
@@ -169,14 +239,7 @@ export const fetchFeed = async (
   let xml: string;
 
   try {
-    const response = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    xml = await response.text();
+    xml = await fetchPublicText(url);
   } catch (cause) {
     throw new FeedFetchError(`Could not fetch ${url}`, { cause });
   }
@@ -204,7 +267,7 @@ export const fetchFeed = async (
             0,
             limits.itemTitleMaxLength,
           ),
-          link: extractLink(item),
+          link: sanitizeLink(extractLink(item)),
           pubDate: parseDate(item.isoDate ?? item.pubDate),
           description: stripHtml(
             String(item.contentSnippet ?? item.content ?? summary ?? ""),

@@ -23,7 +23,7 @@ const showPassword = ref(false);
 
 const schema = z.object({
   username: z.string().min(1, "Username is required"),
-  password: z.string().min(8, "Must be at least 8 characters"),
+  password: z.string().min(8, "Must be at least 8 characters").max(256, "Must be at most 256 characters"),
 });
 
 type Schema = z.output<typeof schema>;
@@ -40,7 +40,7 @@ function finishLogin() {
     icon: "material-symbols:check-circle-outline",
   });
 
-  window.location.href = (routeQueryParams.redirect as string) || "/";
+  window.location.href = safeRedirectPath(routeQueryParams.redirect);
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
