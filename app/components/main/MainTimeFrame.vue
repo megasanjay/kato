@@ -26,7 +26,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex w-max flex-col">
+  <div
+    class="wallpaper-vignette flex w-max flex-col [--vignette-spread-x:6rem] [--vignette-spread-y:4rem]"
+  >
     <h1
       class="text-fg font-display text-center text-8xl leading-none font-semibold tracking-tighter tabular-nums [text-shadow:0_2px_16px_var(--wallpaper-shadow)] md:text-9xl"
     >

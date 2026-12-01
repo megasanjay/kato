@@ -66,15 +66,19 @@ onBeforeUnmount(() => {
 
     <Transition name="fast-fade-blur" appear mode="out-in">
       <div class="bottom-left">
-        <MainTabs />
+        <div class="wallpaper-vignette">
+          <MainTabs />
+        </div>
       </div>
     </Transition>
 
     <Transition name="fast-fade-blur" appear mode="out-in">
       <div class="bottom-right flex flex-col items-end justify-end gap-2">
-        <MainStaticCountdown />
+        <div class="wallpaper-vignette flex flex-col items-end gap-2">
+          <MainStaticCountdown />
 
-        <MainNavigationButtons />
+          <MainNavigationButtons />
+        </div>
       </div>
     </Transition>
   </div>

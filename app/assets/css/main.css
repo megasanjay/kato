@@ -21,11 +21,39 @@
 :root {
   --wallpaper-fg: var(--color-zinc-950);
   --wallpaper-shadow: rgb(255 255 255 / 0.45);
+  --wallpaper-vignette: rgb(255 255 255 / 0.7);
 }
 
 .dark {
   --wallpaper-fg: #fff;
   --wallpaper-shadow: rgb(0 0 0 / 0.35);
+  --wallpaper-vignette: rgb(0 0 0 / 0.55);
+}
+
+/*
+ * Soft radial vignette behind UI drawn on the wallpaper, so it stays legible on
+ * busy backgrounds. Tune per element with --vignette-spread-x/y and
+ * --vignette-opacity.
+ */
+.wallpaper-vignette {
+  position: relative;
+  isolation: isolate;
+}
+
+.wallpaper-vignette::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--vignette-spread-y, 3rem) * -1)
+    calc(var(--vignette-spread-x, 4rem) * -1);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    var(--wallpaper-vignette) 0%,
+    transparent 72%
+  );
+  opacity: var(--vignette-opacity, 1);
+  filter: blur(40px);
 }
 
 @theme inline {

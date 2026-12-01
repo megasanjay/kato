@@ -90,7 +90,7 @@ const overlayClass = computed(() => {
 
   // Edge vignette that matches the color mode: light edges behind dark text on
   // bright wallpapers (light mode), dark edges behind white text otherwise.
-  return "bg-[radial-gradient(circle,transparent_30%,rgba(255,255,255,0.3)_62%,rgba(255,255,255,0.7)_100%)] dark:bg-[radial-gradient(circle,transparent_30%,rgba(0,0,0,0.38)_62%,rgba(0,0,0,0.84)_100%)]";
+  return "bg-[radial-gradient(circle,transparent_35%,rgba(255,255,255,0.22)_65%,rgba(255,255,255,0.55)_100%)] dark:bg-[radial-gradient(circle,transparent_35%,rgba(0,0,0,0.28)_65%,rgba(0,0,0,0.68)_100%)]";
 });
 </script>
 
