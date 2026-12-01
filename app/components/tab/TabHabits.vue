@@ -478,22 +478,7 @@ const doneTodayCount = computed(() =>
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
-      This feature is only available to logged-in users. <br />
-      Please
-      <NuxtLink
-        to="/login"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >log in</NuxtLink
-      >
-      or
-      <NuxtLink
-        to="/signup"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >sign up</NuxtLink
-      >
-      for access to this feature!
-    </p>
+    <TabLoginPrompt v-if="!loggedIn" />
 
     <div v-else class="flex flex-col gap-3">
       <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
@@ -541,31 +526,32 @@ const doneTodayCount = computed(() =>
         <span class="w-3.5" />
       </div>
 
-      <UModal
-        v-model:open="isYearOpen"
-        :title="yearHabit?.name ?? ''"
-        :ui="{ content: 'sm:max-w-3xl' }"
-      >
+      <UModal v-model:open="isYearOpen" :ui="{ content: 'sm:max-w-3xl' }">
+        <template #header="{ close }">
+          <TabModalHeader
+            icon="i-lucide-flame"
+            :title="yearHabit?.name ?? ''"
+            description="Your last 12 months at a glance."
+            @close="close"
+          />
+        </template>
+
         <template #body>
-          <div class="space-y-4">
-            <div class="flex gap-6 text-sm">
-              <div>
-                <p class="text-highlighted text-lg font-medium tabular-nums">
-                  {{ yearStats.current }}
+          <div class="space-y-5">
+            <div class="grid grid-cols-3 gap-3">
+              <div
+                v-for="stat in [
+                  { label: 'Current streak', value: yearStats.current },
+                  { label: 'Longest streak', value: yearStats.longest },
+                  { label: 'Days this year', value: yearStats.total },
+                ]"
+                :key="stat.label"
+                class="bg-elevated/50 ring-default rounded-lg px-4 py-3 ring"
+              >
+                <p class="text-highlighted text-xl font-semibold tabular-nums">
+                  {{ stat.value }}
                 </p>
-                <p class="text-muted text-xs">Current streak</p>
-              </div>
-              <div>
-                <p class="text-highlighted text-lg font-medium tabular-nums">
-                  {{ yearStats.longest }}
-                </p>
-                <p class="text-muted text-xs">Longest streak</p>
-              </div>
-              <div>
-                <p class="text-highlighted text-lg font-medium tabular-nums">
-                  {{ yearStats.total }}
-                </p>
-                <p class="text-muted text-xs">Days this year</p>
+                <p class="text-muted text-xs">{{ stat.label }}</p>
               </div>
             </div>
 

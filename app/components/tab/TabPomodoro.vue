@@ -1,87 +1,110 @@
 <script setup lang="ts">
-import type { TabsItem } from "@nuxt/ui";
+// Pomodoro timer - fully local, no API. Pick a preset and start it; nothing
+// advances on its own. It stores when the timer ends, so it stays correct
+// across reloads and background tabs.
 
-// Pomodoro timer - fully local, no API.
-// Synthesises a short tone via Web Audio API when each phase ends.
-
-type Phase = "work" | "short-break" | "long-break";
-
-const PHASES: Record<Phase, { label: string; duration: number }> = {
-  work: { label: "Focus", duration: 25 * 60 },
-  "short-break": { label: "Short break", duration: 5 * 60 },
-  "long-break": { label: "Long break", duration: 15 * 60 },
-};
-
-const WORK_SESSIONS_BEFORE_LONG_BREAK = 4;
-
-const _cookie = useCookie<{
-  phase: Phase;
-  remaining: number;
-  sessionsCompleted: number;
-  startedAt: number | null;
-}>("pomodoro", {
-  maxAge: 3600,
-  default: () => ({
-    phase: "work" as Phase,
-    remaining: PHASES["work"].duration,
-    sessionsCompleted: 0,
-    startedAt: null,
-  }),
-});
-
-const phase = ref<Phase>(_cookie.value.phase);
-const remaining = ref(_cookie.value.remaining);
-const running = ref(false);
-const sessionsCompleted = ref(_cookie.value.sessionsCompleted);
-const startedAt = ref<number | null>(null);
-
-watch([phase, remaining, sessionsCompleted, startedAt], () => {
-  _cookie.value = {
-    phase: phase.value,
-    remaining: remaining.value,
-    sessionsCompleted: sessionsCompleted.value,
-    startedAt: startedAt.value,
-  };
-});
-
-let interval: ReturnType<typeof setInterval> | null = null;
-
-const tabItems: TabsItem[] = [
-  { label: "Focus", value: "work" },
-  { label: "Short break", value: "short-break" },
-  { label: "Long break", value: "long-break" },
+const PRESETS = [
+  { label: "Focus", minutes: 25 },
+  { label: "Short break", minutes: 5 },
+  { label: "Long break", minutes: 15 },
 ];
 
-const minutes = computed(() =>
-  String(Math.floor(remaining.value / 60)).padStart(2, "0"),
-);
-const seconds = computed(() => String(remaining.value % 60).padStart(2, "0"));
+const toast = useToast();
+const now = useNow();
 
-const progressValue = computed(() =>
-  Math.round((1 - remaining.value / PHASES[phase.value].duration) * 100),
+const state = useCookie<{
+  duration: number; // seconds the timer was set to
+  endsAt: number | null; // set while running
+  remaining: number; // seconds left while paused
+}>("pomodoro-timer", {
+  maxAge: 60 * 60 * 24,
+  default: () => ({ duration: 25 * 60, endsAt: null, remaining: 25 * 60 }),
+});
+
+const running = computed(() => typeof state.value.endsAt === "number");
+
+const secondsUntil = (endsAt: number, at: number) =>
+  Math.max(0, Math.ceil((endsAt - at) / 1000));
+
+const remaining = computed(() => {
+  const { endsAt, remaining } = state.value;
+
+  if (typeof endsAt !== "number" || !now.value) return remaining;
+
+  // `now` only ticks once a second, so right after starting it can be slightly
+  // older than `endsAt` assumes. Cap at the starting value so the display never
+  // jumps up a second before counting down.
+  return Math.min(remaining, secondsUntil(endsAt, now.value.valueOf()));
+});
+
+// Paused part-way through, as opposed to fresh and ready to start.
+const isPaused = computed(
+  () => !running.value && remaining.value !== state.value.duration,
 );
+
+const time = computed(() => {
+  const total = remaining.value;
+  const h = Math.floor(total / 3600);
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const s = String(total % 60).padStart(2, "0");
+
+  return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+});
+
+const progress = computed(() => 1 - remaining.value / state.value.duration);
+
+const setMinutes = (minutes: number) => {
+  state.value = {
+    duration: minutes * 60,
+    endsAt: null,
+    remaining: minutes * 60,
+  };
+};
+
+const durationMinutes = computed(() => state.value.duration / 60);
+
+const activePreset = computed(
+  () => PRESETS.find((p) => p.minutes === durationMinutes.value) ?? PRESETS[0]!,
+);
+
+const toggle = () => {
+  state.value = running.value
+    ? {
+        ...state.value,
+        endsAt: null,
+        remaining: Math.min(
+          state.value.remaining,
+          secondsUntil(state.value.endsAt!, Date.now()),
+        ),
+      }
+    : { ...state.value, endsAt: Date.now() + remaining.value * 1000 };
+};
+
+const reset = () => {
+  state.value = {
+    ...state.value,
+    endsAt: null,
+    remaining: state.value.duration,
+  };
+};
 
 const playTone = () => {
   try {
     const ctx = new AudioContext();
-    const frequencies = [880, 660, 440];
     let offset = 0;
 
-    for (const freq of frequencies) {
+    for (const freq of [880, 660, 440]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
       osc.connect(gain);
       gain.connect(ctx.destination);
-
-      osc.type = "sine";
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
       gain.gain.exponentialRampToValueAtTime(
         0.001,
         ctx.currentTime + offset + 0.4,
       );
-
       osc.start(ctx.currentTime + offset);
       osc.stop(ctx.currentTime + offset + 0.4);
       offset += 0.18;
@@ -89,177 +112,79 @@ const playTone = () => {
 
     setTimeout(() => ctx.close(), 2000);
   } catch {
-    // AudioContext unavailable (e.g. SSR) - silently skip.
+    // AudioContext unavailable or blocked - skip the sound.
   }
 };
 
-const nextPhase = () => {
-  if (phase.value === "work") {
-    sessionsCompleted.value += 1;
+watch(remaining, (left) => {
+  if (left > 0 || !running.value) return;
 
-    const isLong =
-      sessionsCompleted.value % WORK_SESSIONS_BEFORE_LONG_BREAK === 0;
+  reset();
+  playTone();
 
-    phase.value = isLong ? "long-break" : "short-break";
-  } else {
-    phase.value = "work";
-  }
-
-  remaining.value = PHASES[phase.value].duration;
-};
-
-const tick = () => {
-  if (remaining.value <= 1) {
-    remaining.value = 0;
-    running.value = false;
-
-    if (interval) {
-      clearInterval(interval);
-      interval = null;
-    }
-
-    playTone();
-    alert(`${PHASES[phase.value].label} session complete!`);
-    nextPhase();
-
-    return;
-  }
-
-  remaining.value -= 1;
-};
-
-const toggle = () => {
-  if (running.value) {
-    running.value = false;
-    startedAt.value = null;
-
-    if (interval) {
-      clearInterval(interval);
-      interval = null;
-    }
-  } else {
-    running.value = true;
-    startedAt.value = Date.now();
-    interval = setInterval(tick, 1000);
-  }
-};
-
-const reset = () => {
-  running.value = false;
-  startedAt.value = null;
-
-  if (interval) {
-    clearInterval(interval);
-    interval = null;
-  }
-
-  remaining.value = PHASES[phase.value].duration;
-};
-
-const onTabChange = (val: string | number) => {
-  if (running.value) return;
-  phase.value = val as Phase;
-  remaining.value = PHASES[val as Phase].duration;
-};
-
-onMounted(() => {
-  const saved = _cookie.value;
-  if (saved.startedAt !== null) {
-    const elapsed = Math.floor((Date.now() - saved.startedAt) / 1000);
-    const adjusted = Math.max(0, saved.remaining - elapsed);
-    if (adjusted > 0) {
-      remaining.value = adjusted;
-      startedAt.value = saved.startedAt;
-      running.value = true;
-      interval = setInterval(tick, 1000);
-    } else {
-      // Timer finished while away - advance to next phase silently
-      nextPhase();
-      startedAt.value = null;
-    }
-  }
-});
-
-onUnmounted(() => {
-  if (interval) clearInterval(interval);
-  _cookie.value = {
-    phase: phase.value,
-    remaining: remaining.value,
-    sessionsCompleted: sessionsCompleted.value,
-    startedAt: startedAt.value,
-  };
+  toast.add({
+    title: `${activePreset.value.label} complete`,
+    description: `Your ${durationMinutes.value}-minute timer finished.`,
+    icon: "i-lucide-timer",
+    color: "neutral",
+  });
 });
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 py-1">
-    <!-- Phase selector -->
-    <UTabs
-      color="neutral"
-      variant="link"
-      :content="false"
-      :items="tabItems"
-      :model-value="phase"
-      :disabled="running"
-      class="w-full"
-      @update:model-value="onTabChange"
-    />
-
-    <!-- Time + progress -->
-    <div class="flex flex-col gap-2">
-      <span
-        class="text-fg/85 text-center font-mono text-2xl font-medium tabular-nums"
-      >
-        {{ minutes }}:{{ seconds }}
-      </span>
-
-      <UProgress :model-value="progressValue" color="neutral" class="w-full" />
-    </div>
-
-    <!-- Controls -->
-    <div class="flex items-center justify-center gap-4">
+  <div class="flex flex-col gap-3">
+    <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
       <button
+        v-for="preset in PRESETS"
+        :key="preset.minutes"
         type="button"
-        class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors"
-        @click="reset"
-      >
-        <UIcon name="i-lucide-rotate-ccw" class="size-4" />
-      </button>
-
-      <button
-        type="button"
-        class="text-fg/80 hover:text-fg/90 cursor-pointer transition-colors"
-        @click="toggle"
-      >
-        <UIcon
-          :name="running ? 'i-lucide-pause' : 'i-lucide-play'"
-          class="size-5"
-        />
-      </button>
-
-      <button
-        type="button"
-        class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-        :disabled="running"
-        @click="nextPhase"
-      >
-        <UIcon name="i-lucide-skip-forward" class="size-4" />
-      </button>
-    </div>
-
-    <!-- Session dots -->
-    <div class="flex justify-center gap-1.5">
-      <div
-        v-for="i in WORK_SESSIONS_BEFORE_LONG_BREAK"
-        :key="i"
-        class="size-1.5 rounded-full transition-colors"
+        class="cursor-pointer text-sm transition-colors disabled:cursor-not-allowed"
         :class="
-          i <= sessionsCompleted % WORK_SESSIONS_BEFORE_LONG_BREAK ||
-          (sessionsCompleted > 0 &&
-            sessionsCompleted % WORK_SESSIONS_BEFORE_LONG_BREAK === 0)
-            ? 'bg-fg/50'
-            : 'bg-fg/15'
+          durationMinutes === preset.minutes
+            ? 'text-fg/85'
+            : 'text-fg/45 hover:text-fg/70 disabled:hover:text-fg/45'
         "
+        :disabled="running"
+        @click="setMinutes(preset.minutes)"
+      >
+        {{ preset.label }}
+      </button>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <p class="text-fg/85 flex-1 font-mono text-2xl font-medium tabular-nums">
+        {{ time }}
+      </p>
+
+      <UTooltip text="Reset">
+        <button
+          type="button"
+          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+          :disabled="!running && !isPaused"
+          @click="reset"
+        >
+          <UIcon name="i-lucide-rotate-ccw" class="size-4" />
+        </button>
+      </UTooltip>
+
+      <UTooltip :text="running ? 'Pause' : isPaused ? 'Resume' : 'Start'">
+        <button
+          type="button"
+          class="border-fg/25 hover:border-fg/50 text-fg/80 flex size-9 cursor-pointer items-center justify-center rounded-full border transition-colors"
+          @click="toggle"
+        >
+          <UIcon
+            :name="running ? 'i-lucide-pause' : 'i-lucide-play'"
+            class="size-4"
+          />
+        </button>
+      </UTooltip>
+    </div>
+
+    <div class="bg-fg/15 h-0.5 overflow-hidden rounded-full">
+      <div
+        class="bg-fg/60 h-full rounded-full transition-[width] duration-1000 ease-linear"
+        :style="{ width: `${progress * 100}%` }"
       />
     </div>
   </div>

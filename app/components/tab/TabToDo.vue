@@ -12,23 +12,32 @@ const limits = config.public.limits;
 
 const ITEM_LIMIT = limits.itemLimit;
 const ITEM_WARN_THRESHOLD = limits.itemWarnThreshold;
+const TODO_MAX_LENGTH = limits.text.todoMaxLength;
 
 const { data, error } = await useFetch<Todo[]>("/api/todo");
-
-const todos = ref<Todo[]>(data.value ?? []);
 
 if (error.value) {
   console.error("Error fetching todos:", error.value);
 }
 
-const TODO_MAX_LENGTH = limits.text.todoMaxLength;
+const todos = ref<Todo[]>(data.value ?? []);
+
+const completedCount = computed(
+  () => todos.value.filter((t) => t.isCompleted).length,
+);
 
 const newContent = ref("");
 const isAdding = ref(false);
 const isClearingCompleted = ref(false);
 
-const todoCharCount = computed(() => newContent.value.length);
-const todoAtLimit = computed(() => todoCharCount.value >= TODO_MAX_LENGTH);
+const todoAtLimit = computed(() => newContent.value.length >= TODO_MAX_LENGTH);
+
+const limitToast = () =>
+  toast.add({
+    title: "Limit reached",
+    description: `You've reached the ${ITEM_LIMIT} task limit. Delete some to add more.`,
+    color: "error",
+  });
 
 const addTodo = async () => {
   const content = newContent.value.trim();
@@ -36,12 +45,7 @@ const addTodo = async () => {
   if (!content) return;
 
   if (todos.value.length >= ITEM_LIMIT) {
-    toast.add({
-      title: "Limit reached",
-      description: `You've reached the ${ITEM_LIMIT} todo limit. Delete some to add more.`,
-      color: "error",
-    });
-
+    limitToast();
     return;
   }
 
@@ -59,22 +63,18 @@ const addTodo = async () => {
     const count = todos.value.length;
 
     if (count >= ITEM_LIMIT) {
-      toast.add({
-        title: "Limit reached",
-        description: `You've reached the ${ITEM_LIMIT} todo limit. Delete some to add more.`,
-        color: "error",
-      });
+      limitToast();
     } else if (count >= ITEM_WARN_THRESHOLD) {
       toast.add({
         title: "Approaching limit",
-        description: `You have ${count}/${ITEM_LIMIT} todos.`,
+        description: `You have ${count}/${ITEM_LIMIT} tasks.`,
         color: "warning",
       });
     }
   } catch (e) {
     toast.add({
-      title: "Limit reached",
-      description: `You've reached the ${ITEM_LIMIT} todo limit. Delete some to add more.`,
+      title: "Couldn't add task",
+      description: "Something went wrong. Please try again.",
       color: "error",
     });
     console.error("Failed to add todo:", e);
@@ -88,17 +88,10 @@ const toggleTodo = async (todo: Todo) => {
   todo.isCompleted = !previous;
 
   try {
-    const response = await fetch(`/api/todo/${todo.id}`, {
+    await $fetch(`/api/todo/${todo.id}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ isCompleted: todo.isCompleted }),
+      body: { isCompleted: todo.isCompleted },
     });
-
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}`);
-    }
   } catch (e) {
     todo.isCompleted = previous;
     console.error("Failed to toggle todo:", e);
@@ -121,32 +114,55 @@ const deleteTodo = async (id: string) => {
   }
 };
 
-const completedTasksCount = computed(
-  () => todos.value.filter((t) => t.isCompleted).length,
-);
-
 const clearCompletedTodos = async () => {
-  if (isClearingCompleted.value) return;
+  if (isClearingCompleted.value || completedCount.value === 0) return;
 
   const previousTodos = [...todos.value];
-  const removedTodos = todos.value.filter((todo) => todo.isCompleted);
-
-  if (removedTodos.length === 0) return;
 
   isClearingCompleted.value = true;
-
   todos.value = todos.value.filter((todo) => !todo.isCompleted);
 
   try {
-    await $fetch("/api/todo/completed", {
-      method: "DELETE",
-    });
+    await $fetch("/api/todo/completed", { method: "DELETE" });
   } catch (e) {
     todos.value = previousTodos;
     console.error("Failed to clear completed todos:", e);
   } finally {
     isClearingCompleted.value = false;
   }
+};
+
+const editingId = ref<string | null>(null);
+const editingContent = ref("");
+
+const startEditing = (todo: Todo) => {
+  editingId.value = todo.id;
+  editingContent.value = todo.content;
+};
+
+const saveEditing = async (todo: Todo) => {
+  const content = editingContent.value.trim();
+  editingId.value = null;
+
+  if (!content || content === todo.content) return;
+
+  const previous = todo.content;
+  todo.content = content;
+
+  try {
+    await $fetch(`/api/todo/${todo.id}`, {
+      method: "PATCH",
+      body: { content },
+    });
+  } catch (e) {
+    todo.content = previous;
+    console.error("Failed to edit todo:", e);
+  }
+};
+
+const onEditKeydown = (e: KeyboardEvent, todo: Todo) => {
+  if (e.key === "Enter") saveEditing(todo);
+  if (e.key === "Escape") editingId.value = null;
 };
 
 const onInputKeydown = (e: KeyboardEvent) => {
@@ -156,22 +172,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
-      This feature is only available to logged-in users. <br />
-      Please
-      <NuxtLink
-        to="/login"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >log in</NuxtLink
-      >
-      or
-      <NuxtLink
-        to="/signup"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >sign up</NuxtLink
-      >
-      for access to this feature!
-    </p>
+    <TabLoginPrompt v-if="!loggedIn" />
 
     <div v-else class="flex flex-col gap-3">
       <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
@@ -187,9 +188,15 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
         <span
           v-if="newContent.length > 0"
-          class="text-xs transition-colors"
+          class="text-xs tabular-nums transition-colors"
           :class="todoAtLimit ? 'text-red-400/70' : 'text-fg/45'"
-          >{{ todoCharCount }}/{{ TODO_MAX_LENGTH }}</span
+          >{{ newContent.length }}/{{ TODO_MAX_LENGTH }}</span
+        >
+
+        <span
+          v-else-if="todos.length > 0"
+          class="text-fg/45 text-xs tabular-nums"
+          >{{ completedCount }}/{{ todos.length }} done</span
         >
 
         <button
@@ -201,19 +208,14 @@ const onInputKeydown = (e: KeyboardEvent) => {
           <UIcon name="i-lucide-plus" class="size-4" />
         </button>
 
-        <UTooltip
-          v-if="completedTasksCount > 0"
-          text="Delete all completed tasks"
-        >
+        <UTooltip v-if="completedCount > 0" text="Clear completed tasks">
           <button
             type="button"
             class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-            :disabled="
-              isClearingCompleted || !todos.some((todo) => todo.isCompleted)
-            "
+            :disabled="isClearingCompleted"
             @click="clearCompletedTodos"
           >
-            <UIcon name="i-lucide-trash" class="size-4" />
+            <UIcon name="i-lucide-list-x" class="size-4" />
           </button>
         </UTooltip>
       </div>
@@ -230,7 +232,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         >
           <button
             type="button"
-            class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors"
+            class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors"
             :class="
               todo.isCompleted
                 ? 'border-fg/40 bg-fg/20'
@@ -245,16 +247,28 @@ const onInputKeydown = (e: KeyboardEvent) => {
             />
           </button>
 
+          <input
+            v-if="editingId === todo.id"
+            v-model="editingContent"
+            type="text"
+            :maxlength="TODO_MAX_LENGTH"
+            class="text-fg/85 border-fg/20 min-w-0 flex-1 border-b bg-transparent text-sm outline-none"
+            autofocus
+            @keydown="onEditKeydown($event, todo)"
+            @blur="saveEditing(todo)"
+          />
           <span
-            class="flex-1 text-sm transition-colors"
+            v-else
+            class="min-w-0 flex-1 cursor-text text-sm break-words transition-colors"
             :class="todo.isCompleted ? 'text-fg/45 line-through' : 'text-fg/80'"
+            @dblclick="startEditing(todo)"
           >
             {{ todo.content }}
           </span>
 
           <button
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 transition-colors"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 cursor-pointer transition-colors"
             @click="deleteTodo(todo.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />

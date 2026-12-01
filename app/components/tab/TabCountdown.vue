@@ -29,8 +29,16 @@ interface CountdownView extends Countdown {
   isComplete: boolean;
 }
 
+const RECURRENCE_UNITS: { label: string; value: RecurrenceUnit }[] = [
+  { label: "Days", value: "day" },
+  { label: "Weeks", value: "week" },
+  { label: "Months", value: "month" },
+  { label: "Years", value: "year" },
+];
+
 const { loggedIn } = useUserSession();
 const toast = useToast();
+const dayjs = useDayjs();
 const config = useRuntimeConfig();
 const limits = config.public.limits;
 
@@ -39,27 +47,20 @@ const ITEM_LIMIT = limits.itemLimit;
 
 const { data, error } = await useFetch<Countdown[]>("/api/countdown");
 
-const countdowns = ref<Countdown[]>(data.value ?? []);
-
 if (error.value) {
   console.error("Error fetching countdowns:", error.value);
 }
 
-const now = ref(Date.now());
-let timer: number | null = null;
+const countdowns = ref<Countdown[]>(data.value ?? []);
 
-onMounted(() => {
-  timer = window.setInterval(() => {
-    now.value = Date.now();
-  }, 1000);
-});
+// Null until mounted, so remaining times always come from the user's clock.
+const now = useNow();
 
-onBeforeUnmount(() => {
-  if (timer !== null) {
-    window.clearInterval(timer);
-  }
-});
+const isFull = computed(() => countdowns.value.length >= ITEM_LIMIT);
 
+// ---- Add / edit modal ----
+
+const newTitle = ref("");
 const isModalOpen = ref(false);
 const isSaving = ref(false);
 const editingId = ref<string | null>(null);
@@ -81,17 +82,23 @@ const resetForm = () => {
   editingId.value = null;
 };
 
-const toDateTimeLocal = (value: string | Date) => {
-  const date = new Date(value);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60_000);
-
-  return local.toISOString().slice(0, 16);
-};
+const toDateTimeLocal = (value: string | Date) =>
+  dayjs(value).format("YYYY-MM-DDTHH:mm");
 
 const openCreateModal = () => {
+  if (isFull.value) {
+    toast.add({
+      title: "Limit reached",
+      description: `You've reached the ${ITEM_LIMIT} countdown limit. Delete some to add more.`,
+      color: "error",
+    });
+
+    return;
+  }
+
   resetForm();
-  form.targetDate = toDateTimeLocal(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  form.title = newTitle.value.trim();
+  form.targetDate = toDateTimeLocal(dayjs().add(1, "day").toDate());
   isModalOpen.value = true;
 };
 
@@ -107,11 +114,18 @@ const openEditModal = (countdown: Countdown) => {
 
 const closeModal = () => {
   isModalOpen.value = false;
-  resetForm();
 };
 
-const titleCharCount = computed(() => form.title.length);
-const titleAtLimit = computed(() => titleCharCount.value >= TITLE_MAX_LENGTH);
+// Clear the form once the modal is gone, however it was closed.
+watch(isModalOpen, (open) => {
+  if (!open) resetForm();
+});
+
+const onInputKeydown = (e: KeyboardEvent) => {
+  if (e.key === "Enter") openCreateModal();
+};
+
+// ---- Scheduling ----
 
 const addInterval = (source: Date, unit: RecurrenceUnit, amount: number) => {
   const next = new Date(source);
@@ -129,27 +143,21 @@ const addInterval = (source: Date, unit: RecurrenceUnit, amount: number) => {
   return next;
 };
 
-const getSchedule = (countdown: Countdown, referenceMs: number) => {
+const getNextTarget = (countdown: Countdown, referenceMs: number) => {
   const baseTarget = new Date(countdown.targetDate);
-  const createdAt = new Date(countdown.createdAt);
 
   if (
     !countdown.recurring ||
     !countdown.recurrenceUnit ||
     !countdown.recurrenceValue
   ) {
-    return {
-      previousTargetAt: createdAt,
-      nextTargetAt: baseTarget,
-    };
+    return baseTarget;
   }
 
-  let previousTargetAt = createdAt;
-  let nextTargetAt = new Date(baseTarget);
+  let nextTargetAt = baseTarget;
   let guard = 0;
 
   while (nextTargetAt.getTime() <= referenceMs && guard < 1000) {
-    previousTargetAt = new Date(nextTargetAt);
     nextTargetAt = addInterval(
       nextTargetAt,
       countdown.recurrenceUnit,
@@ -158,15 +166,11 @@ const getSchedule = (countdown: Countdown, referenceMs: number) => {
     guard += 1;
   }
 
-  return {
-    previousTargetAt,
-    nextTargetAt,
-  };
+  return nextTargetAt;
 };
 
-const pluralize = (value: number, unit: string) => {
-  return `${value} ${unit}${value === 1 ? "" : "s"}`;
-};
+const pluralize = (value: number, unit: string) =>
+  `${value} ${unit}${value === 1 ? "" : "s"}`;
 
 const getTimeParts = (targetAt: Date, referenceMs: number) => {
   let cursor = new Date(referenceMs);
@@ -233,14 +237,14 @@ const getTimeParts = (targetAt: Date, referenceMs: number) => {
 };
 
 const formatRemaining = (countdown: Countdown, referenceMs: number) => {
-  const { nextTargetAt } = getSchedule(countdown, referenceMs);
+  const nextTargetAt = getNextTarget(countdown, referenceMs);
   const parts = getTimeParts(nextTargetAt, referenceMs);
 
   if (parts.totalMs <= 0) {
     return {
       remainingMs: 0,
       remainingLabel: "Completed",
-      hoverLabel: "0 years, 0 months, 0 days, 0 hours, 0 minutes, 0 seconds",
+      hoverLabel: dayjs(nextTargetAt).format("ddd, MMM D, YYYY · h:mm A"),
       nextTargetAt,
     };
   }
@@ -257,14 +261,7 @@ const formatRemaining = (countdown: Countdown, referenceMs: number) => {
   return {
     remainingMs: parts.totalMs,
     remainingLabel: concise.slice(0, 2).join(", "),
-    hoverLabel: [
-      pluralize(parts.years, "year"),
-      pluralize(parts.months, "month"),
-      pluralize(parts.days, "day"),
-      pluralize(parts.hours, "hour"),
-      pluralize(parts.minutes, "minute"),
-      pluralize(parts.seconds, "second"),
-    ].join(", "),
+    hoverLabel: concise.join(", "),
     nextTargetAt,
   };
 };
@@ -278,22 +275,43 @@ const formatRecurringLabel = (countdown: Countdown) => {
     return null;
   }
 
-  return `Every ${countdown.recurrenceValue} ${countdown.recurrenceUnit}${countdown.recurrenceValue === 1 ? "" : "s"}`;
+  return countdown.recurrenceValue === 1
+    ? `Every ${countdown.recurrenceUnit}`
+    : `Every ${pluralize(countdown.recurrenceValue, countdown.recurrenceUnit)}`;
+};
+
+const formatTargetDate = (date: Date) => {
+  const target = dayjs(date);
+
+  return target.format(
+    target.year() === dayjs().year() ? "MMM D" : "MMM D, YYYY",
+  );
 };
 
 const sortedCountdowns = computed<CountdownView[]>(() => {
-  const referenceMs = now.value;
+  // Before mount there is no clock yet: keep the order stable by target date
+  // and leave the remaining time blank until the client takes over.
+  const referenceMs = now.value?.valueOf() ?? null;
 
   return countdowns.value
     .map((countdown) => {
+      if (referenceMs === null) {
+        return {
+          ...countdown,
+          nextTargetAt: new Date(countdown.targetDate),
+          remainingMs: new Date(countdown.targetDate).getTime(),
+          remainingLabel: "",
+          hoverLabel: "",
+          recurringLabel: formatRecurringLabel(countdown),
+          isComplete: false,
+        };
+      }
+
       const timing = formatRemaining(countdown, referenceMs);
 
       return {
         ...countdown,
-        nextTargetAt: timing.nextTargetAt,
-        remainingMs: timing.remainingMs,
-        remainingLabel: timing.remainingLabel,
-        hoverLabel: timing.hoverLabel,
+        ...timing,
         recurringLabel: formatRecurringLabel(countdown),
         isComplete: timing.remainingMs <= 0,
       };
@@ -311,65 +329,115 @@ const sortedCountdowns = computed<CountdownView[]>(() => {
     });
 });
 
+// ---- Modal preview and presets ----
+
+const DATE_PRESETS: {
+  label: string;
+  amount: number;
+  unit: "day" | "week" | "month" | "year";
+}[] = [
+  { label: "Tomorrow", amount: 1, unit: "day" },
+  { label: "In a week", amount: 1, unit: "week" },
+  { label: "In a month", amount: 1, unit: "month" },
+  { label: "In a year", amount: 1, unit: "year" },
+];
+
+// Keeps the time of day already in the form and only moves the date.
+const applyPreset = (preset: (typeof DATE_PRESETS)[number]) => {
+  const current = form.targetDate ? dayjs(form.targetDate) : dayjs();
+  const base = dayjs().hour(current.hour()).minute(current.minute()).second(0);
+
+  form.targetDate = toDateTimeLocal(
+    base.add(preset.amount, preset.unit).toDate(),
+  );
+};
+
+const preview = computed(() => {
+  if (!form.targetDate || !now.value) return null;
+
+  const target = dayjs(form.targetDate);
+
+  if (!target.isValid()) return null;
+
+  const draft: Countdown = {
+    id: "preview",
+    title: form.title,
+    targetDate: target.toISOString(),
+    recurring: form.recurring,
+    recurrenceUnit: form.recurring ? form.recurrenceUnit : null,
+    recurrenceValue: form.recurring ? form.recurrenceValue || 1 : null,
+    createdAt: "",
+    updatedAt: "",
+  };
+
+  const timing = formatRemaining(draft, now.value.valueOf());
+  const isPast = timing.remainingMs <= 0;
+  const days = Math.floor(timing.remainingMs / 86_400_000);
+
+  return {
+    isPast,
+    dateLabel: dayjs(timing.nextTargetAt).format("ddd, MMM D, YYYY · h:mm A"),
+    headline: isPast
+      ? "Passed"
+      : days > 0
+        ? pluralize(days, "day")
+        : timing.remainingLabel,
+    caption: isPast
+      ? "This date is in the past"
+      : (formatRecurringLabel(draft) ?? "to go"),
+  };
+});
+
+const upcomingCount = computed(
+  () => sortedCountdowns.value.filter((c) => !c.isComplete).length,
+);
+
+// ---- Persistence ----
+
 const saveCountdown = async () => {
   const title = form.title.trim();
 
-  if (!title || !form.targetDate) {
-    return;
-  }
+  if (!title || !form.targetDate) return;
 
   isSaving.value = true;
 
   const payload = {
     title,
-    targetDate: new Date(form.targetDate).toISOString(),
+    targetDate: dayjs(form.targetDate).toISOString(),
     recurring: form.recurring,
     recurrenceUnit: form.recurring ? form.recurrenceUnit : null,
-    recurrenceValue: form.recurring ? form.recurrenceValue : null,
+    // UInputNumber leaves the value empty when the field is cleared.
+    recurrenceValue: form.recurring ? form.recurrenceValue || 1 : null,
   };
 
   try {
     if (editingId.value) {
       const updated = await $fetch<Countdown>(
         `/api/countdown/${editingId.value}`,
-        {
-          method: "PATCH",
-          body: payload,
-        },
+        { method: "PATCH", body: payload },
       );
 
-      const index = countdowns.value.findIndex(
-        (countdown) => countdown.id === updated.id,
-      );
+      const index = countdowns.value.findIndex((c) => c.id === updated.id);
 
       if (index !== -1) {
         countdowns.value.splice(index, 1, updated);
       }
     } else {
-      if (countdowns.value.length >= ITEM_LIMIT) {
-        toast.add({
-          title: "Limit reached",
-          description: `You've reached the ${ITEM_LIMIT} countdown limit. Delete some to add more.`,
-          color: "error",
-        });
-
-        return;
-      }
-
       const created = await $fetch<Countdown>("/api/countdown", {
         method: "POST",
         body: payload,
       });
 
       countdowns.value.push(created);
+      newTitle.value = "";
     }
 
     closeModal();
   } catch (cause) {
     toast.add({
       title: editingId.value
-        ? "Failed to update countdown"
-        : "Failed to add countdown",
+        ? "Couldn't update countdown"
+        : "Couldn't add countdown",
       description: "Please check the values and try again.",
       color: "error",
     });
@@ -379,160 +447,180 @@ const saveCountdown = async () => {
   }
 };
 
+const deleteEditing = () => {
+  const id = editingId.value;
+
+  if (!id) return;
+
+  closeModal();
+  deleteCountdown(id);
+};
+
 const deleteCountdown = async (id: string) => {
-  const index = countdowns.value.findIndex((countdown) => countdown.id === id);
+  const index = countdowns.value.findIndex((c) => c.id === id);
 
-  if (index === -1) {
-    return;
-  }
+  if (index === -1) return;
 
-  const removed = countdowns.value[index];
-
-  if (!removed) {
-    return;
-  }
-
+  const removed = countdowns.value[index]!;
   countdowns.value.splice(index, 1);
 
   try {
-    await $fetch(`/api/countdown/${id}`, {
-      method: "DELETE",
-    });
+    await $fetch(`/api/countdown/${id}`, { method: "DELETE" });
   } catch (cause) {
     countdowns.value.splice(index, 0, removed);
     console.error("Failed to delete countdown:", cause);
   }
 };
-
-watch(
-  () => form.recurring,
-  (recurring) => {
-    if (!recurring) {
-      form.recurrenceUnit = "year";
-      form.recurrenceValue = 1;
-    }
-  },
-);
 </script>
 
 <template>
   <div>
-    <p v-if="!loggedIn" class="text-fg/60 text-sm leading-relaxed">
-      This feature is only available to logged-in users. <br />
-      Please
-      <NuxtLink
-        to="/login"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >log in</NuxtLink
-      >
-      or
-      <NuxtLink
-        to="/signup"
-        class="text-fg/85 hover:text-fg underline underline-offset-2 transition-colors"
-        >sign up</NuxtLink
-      >
-      for access to this feature!
-    </p>
+    <TabLoginPrompt v-if="!loggedIn" />
 
     <div v-else class="flex flex-col gap-3">
-      <div
-        class="border-fg/15 flex items-center justify-between gap-3 border-b pb-2"
-      >
-        <p class="text-fg/45 text-sm">Add an event to track...</p>
+      <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
+        <input
+          v-model="newTitle"
+          type="text"
+          placeholder="Add a countdown..."
+          :maxlength="TITLE_MAX_LENGTH"
+          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
+          :disabled="isFull"
+          @keydown="onInputKeydown"
+        />
 
-        <button
-          type="button"
-          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-          :disabled="countdowns.length >= ITEM_LIMIT"
-          @click="openCreateModal"
+        <span
+          v-if="countdowns.length > 0 && now"
+          class="text-fg/45 text-xs tabular-nums"
+          >{{ upcomingCount }} upcoming</span
         >
-          <UIcon name="i-lucide-plus" class="size-4" />
-        </button>
+
+        <UTooltip text="Pick a date">
+          <button
+            type="button"
+            class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+            :disabled="isFull"
+            @click="openCreateModal"
+          >
+            <UIcon name="i-lucide-plus" class="size-4" />
+          </button>
+        </UTooltip>
       </div>
 
-      <UModal
-        v-model:open="isModalOpen"
-        :title="editingId ? 'Edit countdown' : 'Add countdown'"
-      >
+      <UModal v-model:open="isModalOpen">
+        <template #header="{ close }">
+          <TabModalHeader
+            icon="i-lucide-hourglass"
+            :title="editingId ? 'Edit countdown' : 'New countdown'"
+            @close="close"
+          />
+        </template>
+
         <template #body>
-          <div class="space-y-5">
-            <div class="space-y-1.5">
-              <label class="text-toned text-xs font-medium"> Title </label>
+          <form class="space-y-5" @submit.prevent="saveCountdown">
+            <!-- Live preview -->
+            <div
+              class="bg-elevated/50 ring-default flex items-center gap-4 rounded-lg p-4 ring"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="text-highlighted truncate text-sm font-medium">
+                  {{ form.title.trim() || "Untitled event" }}
+                </p>
+                <p class="text-muted truncate text-xs">
+                  {{ preview?.dateLabel ?? "Pick a date" }}
+                </p>
+              </div>
 
-              <div class="relative">
-                <input
-                  v-model="form.title"
-                  type="text"
-                  placeholder="Anniversary"
-                  :maxlength="TITLE_MAX_LENGTH"
-                  class="bg-default text-highlighted placeholder:text-dimmed ring-default focus:ring-inverted/20 w-full rounded-lg px-3 py-2 pr-16 text-sm ring transition outline-none focus:ring-2"
-                />
-
-                <span
-                  v-if="form.title.length > 0"
-                  class="absolute top-1/2 right-3 -translate-y-1/2 text-xs transition-colors"
-                  :class="titleAtLimit ? 'text-error' : 'text-dimmed'"
+              <div class="shrink-0 text-right">
+                <p
+                  class="text-highlighted text-lg font-semibold tabular-nums"
+                  :class="{ 'text-muted': preview?.isPast }"
                 >
-                  {{ titleCharCount }}/{{ TITLE_MAX_LENGTH }}
-                </span>
+                  {{ preview?.headline ?? "—" }}
+                </p>
+                <p class="text-muted text-xs">
+                  {{ preview?.caption ?? "" }}
+                </p>
               </div>
             </div>
 
-            <div class="space-y-1.5">
-              <label class="text-toned text-xs font-medium">
-                Target date
-              </label>
+            <UFormField
+              label="Title"
+              :hint="
+                form.title.length > 0
+                  ? `${form.title.length}/${TITLE_MAX_LENGTH}`
+                  : undefined
+              "
+            >
+              <UInput
+                v-model="form.title"
+                placeholder="Anniversary"
+                :maxlength="TITLE_MAX_LENGTH"
+                class="w-full"
+                autofocus
+              />
+            </UFormField>
 
-              <input
+            <UFormField label="Date and time">
+              <UInput
                 v-model="form.targetDate"
                 type="datetime-local"
-                class="bg-default text-highlighted ring-default focus:ring-inverted/20 w-full rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
+                class="w-full"
               />
-            </div>
 
-            <label
-              class="text-default flex items-center justify-between gap-3 text-sm font-medium"
-            >
-              <span>Recurring</span>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <UButton
+                  v-for="preset in DATE_PRESETS"
+                  :key="preset.label"
+                  :label="preset.label"
+                  color="neutral"
+                  variant="soft"
+                  size="xs"
+                  @click="applyPreset(preset)"
+                />
+              </div>
+            </UFormField>
 
-              <input
-                v-model="form.recurring"
-                type="checkbox"
-                class="size-4 rounded accent-(--ui-text-highlighted)"
-              />
-            </label>
+            <div class="ring-default space-y-4 rounded-lg p-4 ring">
+              <USwitch v-model="form.recurring" label="Repeats" />
 
-            <div
-              v-if="form.recurring"
-              class="grid grid-cols-[minmax(0,1fr)_96px] gap-3"
-            >
-              <select
-                v-model="form.recurrenceUnit"
-                class="bg-default text-highlighted ring-default focus:ring-inverted/20 rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
+              <div
+                v-if="form.recurring"
+                class="grid grid-cols-[auto_96px_minmax(0,1fr)] items-center gap-3"
               >
-                <option value="day">Day</option>
+                <span class="text-muted text-sm">Every</span>
 
-                <option value="week">Week</option>
+                <UInputNumber
+                  v-model="form.recurrenceValue"
+                  :min="limits.countdown.recurrenceMin"
+                  :max="limits.countdown.recurrenceMax"
+                />
 
-                <option value="month">Month</option>
-
-                <option value="year">Year</option>
-              </select>
-
-              <input
-                v-model.number="form.recurrenceValue"
-                type="number"
-                :min="limits.countdown.recurrenceMin"
-                :max="limits.countdown.recurrenceMax"
-                class="bg-default text-highlighted ring-default focus:ring-inverted/20 rounded-lg px-3 py-2 text-sm ring transition outline-none focus:ring-2"
-              />
+                <USelect
+                  v-model="form.recurrenceUnit"
+                  :items="RECURRENCE_UNITS"
+                  class="w-full"
+                />
+              </div>
             </div>
-          </div>
+
+            <!-- Lets Enter submit from any field -->
+            <button type="submit" class="hidden" />
+          </form>
         </template>
 
         <template #footer>
           <div class="flex w-full items-center justify-between gap-3">
             <UButton
+              v-if="editingId"
+              label="Delete"
+              icon="material-symbols:delete"
+              color="error"
+              variant="ghost"
+              @click="deleteEditing"
+            />
+            <UButton
+              v-else
               label="Cancel"
               color="neutral"
               variant="ghost"
@@ -541,11 +629,11 @@ watch(
 
             <UButton
               :label="editingId ? 'Save changes' : 'Add countdown'"
+              icon="i-lucide-check"
               color="neutral"
               variant="solid"
               :loading="isSaving"
               :disabled="isSaving || !form.title.trim() || !form.targetDate"
-              icon="material-symbols:check"
               @click="saveCountdown"
             />
           </div>
@@ -561,7 +649,6 @@ watch(
           v-for="countdown in sortedCountdowns"
           :key="countdown.id"
           class="group/item flex items-start gap-3"
-          :title="countdown.hoverLabel"
         >
           <button
             type="button"
@@ -571,34 +658,54 @@ watch(
             <div class="flex items-baseline justify-between gap-3">
               <div class="min-w-0">
                 <p
-                  class="text-fg/80 group-hover/item:text-fg/95 truncate text-sm transition-colors"
+                  class="truncate text-sm transition-colors"
+                  :class="
+                    countdown.isComplete
+                      ? 'text-fg/50 group-hover/item:text-fg/70'
+                      : 'text-fg/80 group-hover/item:text-fg/95'
+                  "
                 >
                   {{ countdown.title }}
                 </p>
 
-                <p class="text-fg/50 text-xs">
-                  {{ countdown.remainingLabel }}
-                  <span v-if="countdown.recurringLabel">
-                    · {{ countdown.recurringLabel }}
-                  </span>
+                <p class="text-fg/50 flex items-center gap-1 text-xs">
+                  <UTooltip
+                    v-if="countdown.remainingLabel"
+                    :text="countdown.hoverLabel"
+                    :delay-duration="300"
+                  >
+                    <span class="tabular-nums">{{
+                      countdown.remainingLabel
+                    }}</span>
+                  </UTooltip>
+
+                  <template v-if="countdown.recurringLabel">
+                    <span v-if="countdown.remainingLabel">·</span>
+                    <UIcon name="i-lucide-repeat" class="size-3" />
+                    <span>{{ countdown.recurringLabel }}</span>
+                  </template>
                 </p>
               </div>
 
-              <p class="text-fg/40 shrink-0 text-[11px]">
-                {{ countdown.nextTargetAt.toLocaleDateString() }}
+              <p class="text-fg/40 shrink-0 text-[11px] tabular-nums">
+                {{ formatTargetDate(countdown.nextTargetAt) }}
               </p>
             </div>
           </button>
 
           <button
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 mt-1 shrink-0 cursor-pointer transition-colors"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 mt-0.5 shrink-0 cursor-pointer transition-colors"
             @click="deleteCountdown(countdown.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />
           </button>
         </li>
       </TransitionGroup>
+
+      <p v-if="countdowns.length === 0" class="text-fg/45 text-sm">
+        No countdowns yet. Add an event to start counting down!
+      </p>
     </div>
   </div>
 </template>

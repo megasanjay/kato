@@ -93,31 +93,11 @@ const usage = computed(() =>
   Math.min(subscriptions.value.length / FEED_LIMIT, 1),
 );
 
-const hostnameOf = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
+const hostnameOf = feedHostname;
+const avatarFor = feedAvatar;
 
 const feedName = (feed: { title: string; url: string }) =>
   feed.title.trim() || hostnameOf(feed.url);
-
-// Each feed gets a stable generated avatar so its card, filter chip and posts
-// read as one at a glance. The seed is a hash of the URL, so DiceBear never
-// sees which feeds someone follows.
-const avatarFor = (url: string) => {
-  let hash = 0;
-
-  for (const char of url) {
-    hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  }
-
-  const seed = (hash >>> 0).toString(36);
-
-  return `https://api.dicebear.com/11.x/loops/svg?seed=${seed}&animation=true`;
-};
 
 // Drop the filter if the selected feed goes away (e.g. after unsubscribing).
 watch(subscriptions, (list) => {
