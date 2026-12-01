@@ -17,6 +17,13 @@ type RssSubscription = {
   lastFetchedAt: string | null;
 };
 
+type RssSuggestion = {
+  id: string;
+  title: string;
+  url: string;
+  subscriberCount: number;
+};
+
 type RssFeedItem = {
   id: string;
   title: string;
@@ -40,6 +47,7 @@ const feedUrl = ref("");
 const addError = ref<string | null>(null);
 const isAdding = ref(false);
 const removingFeedId = ref<string | null>(null);
+const addingSuggestionId = ref<string | null>(null);
 const confirmFeedId = ref<string | null>(null);
 const selectedFeedId = ref<string | null>(null);
 
@@ -65,6 +73,11 @@ const {
   refresh: refreshSubscriptions,
 } = await useFetch<RssSubscription[]>("/api/rss/subscriptions");
 
+// Not critical to the page, so it loads lazily and fails quietly.
+const { data: suggestionsData, refresh: refreshSuggestions } = useFetch<
+  RssSuggestion[]
+>("/api/rss/suggestions", { lazy: true, default: () => [] });
+
 if (subscriptionsError.value) {
   toast.add({
     title: "Unable to load subscriptions",
@@ -87,6 +100,7 @@ if (itemsError.value) {
 
 const subscriptions = computed(() => subscriptionsData.value ?? []);
 const items = computed(() => itemsData.value ?? []);
+const suggestions = computed(() => suggestionsData.value ?? []);
 
 const isFull = computed(() => subscriptions.value.length >= FEED_LIMIT);
 const usage = computed(() =>
@@ -167,6 +181,35 @@ const ADD_ERRORS: Record<number, string> = {
   422: "That URL couldn't be fetched or read as an RSS or Atom feed.",
 };
 
+// Posts the feed and refreshes every list it shows up in. Throws on failure.
+const subscribeTo = async (url: string) => {
+  const created = await $fetch<{ id: string; url: string; title: string }>(
+    "/api/rss",
+    { method: "POST", body: { url } },
+  );
+
+  await Promise.all([
+    refreshSubscriptions(),
+    refreshItems(),
+    refreshSuggestions(),
+  ]);
+
+  toast.add({
+    title: "Feed added",
+    description: `Now following ${feedName(created)}.`,
+    color: "success",
+  });
+};
+
+const addErrorFor = (cause: unknown) => {
+  const status = (cause as { statusCode?: number })?.statusCode;
+
+  return (
+    (status && ADD_ERRORS[status]) ||
+    "Something went wrong. Check the URL and try again."
+  );
+};
+
 const addFeed = async () => {
   const trimmed = feedUrl.value.trim();
 
@@ -181,28 +224,30 @@ const addFeed = async () => {
   isAdding.value = true;
 
   try {
-    const created = await $fetch<{ id: string; url: string; title: string }>(
-      "/api/rss",
-      { method: "POST", body: { url: trimmed } },
-    );
-
+    await subscribeTo(trimmed);
     feedUrl.value = "";
-
-    await Promise.all([refreshSubscriptions(), refreshItems()]);
-
-    toast.add({
-      title: "Feed added",
-      description: `Now following ${feedName(created)}.`,
-      color: "success",
-    });
   } catch (cause: unknown) {
-    const status = (cause as { statusCode?: number })?.statusCode;
-
-    addError.value =
-      (status && ADD_ERRORS[status]) ||
-      "Something went wrong. Check the URL and try again.";
+    addError.value = addErrorFor(cause);
   } finally {
     isAdding.value = false;
+  }
+};
+
+const addSuggestion = async (suggestion: RssSuggestion) => {
+  if (addingSuggestionId.value || isFull.value) return;
+
+  addingSuggestionId.value = suggestion.id;
+
+  try {
+    await subscribeTo(suggestion.url);
+  } catch (cause: unknown) {
+    toast.add({
+      title: "Couldn't add feed",
+      description: addErrorFor(cause),
+      color: "error",
+    });
+  } finally {
+    addingSuggestionId.value = null;
   }
 };
 
@@ -216,7 +261,11 @@ const unsubscribe = async (feed: RssSubscription) => {
 
     confirmFeedId.value = null;
 
-    await Promise.all([refreshSubscriptions(), refreshItems()]);
+    await Promise.all([
+      refreshSubscriptions(),
+      refreshItems(),
+      refreshSuggestions(),
+    ]);
 
     toast.add({
       title: "Unsubscribed",
@@ -426,6 +475,62 @@ const unsubscribe = async (feed: RssSubscription) => {
               </template>
             </UPopover>
           </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Suggestions -->
+    <section v-if="suggestions.length" class="space-y-3">
+      <div>
+        <h2 class="text-highlighted text-base font-semibold">
+          Popular on Kato
+        </h2>
+        <p class="text-muted text-sm">
+          Feeds other people here follow most. Add one with a click.
+        </p>
+      </div>
+
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <li
+          v-for="suggestion in suggestions"
+          :key="suggestion.id"
+          class="border-default flex items-center gap-3 rounded-lg border p-3"
+        >
+          <img
+            :src="avatarFor(suggestion.url)"
+            alt=""
+            class="size-10 shrink-0 rounded-md"
+            loading="lazy"
+          />
+
+          <div class="min-w-0 flex-1">
+            <p class="text-highlighted truncate text-sm font-medium">
+              {{ feedName(suggestion) }}
+            </p>
+            <p class="text-muted truncate text-xs">
+              {{ hostnameOf(suggestion.url) }}
+            </p>
+            <p class="text-dimmed truncate text-[11px]">
+              {{ suggestion.subscriberCount }} followers
+            </p>
+          </div>
+
+          <UTooltip
+            :text="
+              isFull ? `You've reached the ${FEED_LIMIT}-feed limit` : 'Follow'
+            "
+          >
+            <UButton
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="material-symbols:add"
+              :aria-label="`Follow ${feedName(suggestion)}`"
+              :loading="addingSuggestionId === suggestion.id"
+              :disabled="isFull || Boolean(addingSuggestionId)"
+              @click="addSuggestion(suggestion)"
+            />
+          </UTooltip>
         </li>
       </ul>
     </section>
