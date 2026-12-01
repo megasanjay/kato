@@ -47,6 +47,17 @@ useHead({
     },
     { href: "/site.webmanifest", rel: "manifest" },
   ],
+  script: [
+    {
+      // Umami analytics. data-domains limits tracking to the production
+      // domain, so localhost and preview deploys don't pollute the stats.
+      key: "umami",
+      src: "https://umami.sanjaysoundarajan.dev/mushroom",
+      defer: true,
+      "data-website-id": "fc671c70-c727-40a9-9f82-6f037edaf154",
+      "data-domains": "kato.day",
+    },
+  ],
   meta: [
     { charset: "utf-8" },
     { name: "viewport", content: "width=device-width, initial-scale=1" },
