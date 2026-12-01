@@ -29,8 +29,8 @@ const schema = z.object({
 type Schema = z.output<typeof schema>;
 
 const state = reactive({
-  username: "pickle_rick",
-  password: "12345678",
+  username: import.meta.dev ? "brave_otter_4821" : "",
+  password: import.meta.dev ? "tR7kQ2mVx9Lp4Wz" : "",
 });
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
