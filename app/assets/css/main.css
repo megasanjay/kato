@@ -33,7 +33,9 @@
 }
 
 @theme {
-  --font-sans: "Inter", sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --auth-color-primary-400: 56 189 248;
   --auth-color-primary-500: 14 165 233;
@@ -56,7 +58,7 @@
 }
 
 body {
-  @apply text-base;
+  @apply text-base antialiased;
 }
 
 /* Global scrollbar: transparent track, subtle thumb only on hover. */

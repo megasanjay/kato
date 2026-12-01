@@ -101,7 +101,9 @@ const sections = [
           class="mb-6 -ml-2"
         />
 
-        <h1 class="text-highlighted text-3xl font-semibold tracking-tight">
+        <h1
+          class="text-highlighted font-display text-3xl font-semibold tracking-tight"
+        >
           Terms of Service
         </h1>
 

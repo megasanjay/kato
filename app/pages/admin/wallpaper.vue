@@ -59,7 +59,8 @@ const updatingId = ref<string | null>(null);
 const regeneratingId = ref<string | null>(null);
 const confirmDeleteId = ref<string | null>(null);
 const previewId = ref<string | null>(null);
-const ultrawide = ref(false);
+// Shared with the admin layout, which owns the page width.
+const ultrawide = useState("admin-ultrawide", () => false);
 const filter = ref<WallpaperFilter>("all");
 
 const toggleUltrawide = () => {
@@ -356,13 +357,15 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
 </script>
 
 <template>
-  <div class="mx-auto w-full space-y-8" :class="ultrawide ? '' : 'max-w-7xl'">
+  <div class="w-full space-y-8">
     <!-- Header -->
     <div
       class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
     >
       <div class="space-y-1">
-        <h1 class="text-highlighted text-3xl font-semibold tracking-tight">
+        <h1
+          class="text-highlighted font-display text-3xl font-semibold tracking-tight"
+        >
           Wallpapers
         </h1>
 
@@ -515,7 +518,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                 ]"
               >
                 <span
-                  class="text-6xl leading-none font-semibold tracking-tighter tabular-nums sm:text-7xl lg:text-8xl"
+                  class="font-display text-6xl leading-none font-semibold tracking-tighter tabular-nums sm:text-7xl lg:text-8xl"
                 >
                   {{ clockTime }}
                 </span>
@@ -684,7 +687,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                     :class="[textClass(wallpaper), shadowClass(wallpaper)]"
                   >
                     <span
-                      class="text-4xl leading-none font-semibold tracking-tighter tabular-nums"
+                      class="font-display text-4xl leading-none font-semibold tracking-tighter tabular-nums"
                     >
                       {{ clockTime }}
                     </span>
@@ -892,7 +895,7 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
               ]"
             >
               <span
-                class="text-8xl leading-none font-semibold tracking-tighter tabular-nums md:text-9xl"
+                class="font-display text-8xl leading-none font-semibold tracking-tighter tabular-nums md:text-9xl"
               >
                 {{ clockTime }}
               </span>

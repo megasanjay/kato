@@ -22,7 +22,9 @@ const activeTab = computed({
 
 <template>
   <div class="relative w-full">
-    <div class="scroll-wrapper max-h-[calc(5/12*100vh)] overflow-y-scroll px-1">
+    <div
+      class="scroll-wrapper -mx-1 max-h-[calc(5/12*100vh)] overflow-y-scroll px-1"
+    >
       <slot :active-tab="activeTab" />
     </div>
 
@@ -31,7 +33,7 @@ const activeTab = computed({
     >
       <div class="border-fg/20 w-full border-b" />
 
-      <div class="mt-2 flex items-start justify-start">
+      <div class="mt-2 -ml-2 flex items-start justify-start">
         <UTooltip
           v-for="item in items"
           :key="item.value"

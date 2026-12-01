@@ -10,7 +10,7 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div class="flex w-full items-center justify-end gap-1">
+  <div class="-mr-2 flex w-full items-center justify-end gap-1">
     <UTooltip text="Toggle light or dark mode" placement="top">
       <ColorModeToggle
         size="lg"

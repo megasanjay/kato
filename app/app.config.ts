@@ -39,7 +39,7 @@ export default defineAppConfig({
       slots: {
         root: "border-none pt-2 pb-6 sm:pb-8",
         title:
-          "text-2xl sm:text-3xl font-semibold tracking-tight text-highlighted",
+          "font-display text-2xl sm:text-3xl font-semibold tracking-tight text-highlighted",
         description: "text-base text-toned",
       },
     },

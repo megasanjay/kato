@@ -94,7 +94,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
             <Icon name="line-md:log-in" :size="24" />
           </div>
 
-          <h2 class="text-highlighted text-2xl font-semibold tracking-tight">
+          <h2
+            class="text-highlighted font-display text-2xl font-semibold tracking-tight"
+          >
             Welcome back
           </h2>
 

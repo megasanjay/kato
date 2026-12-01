@@ -13,6 +13,13 @@ export default defineNuxtConfig({
     },
   },
   modules: ["@nuxt/ui", "nuxt-auth-utils", "dayjs-nuxt", "@nuxt/eslint"],
+  // @nuxt/fonts is registered by @nuxt/ui, which only loads 400-700.
+  // 300 is needed for the `font-light` text under the clock.
+  fonts: {
+    defaults: {
+      weights: [300, 400, 500, 600, 700],
+    },
+  },
   dayjs: {
     locales: ["en"],
     plugins: ["relativeTime", "utc", "timezone", "dayOfYear"],

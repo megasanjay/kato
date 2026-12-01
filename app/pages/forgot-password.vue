@@ -99,7 +99,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <Icon name="material-symbols:lock-reset" :size="24" />
         </div>
 
-        <h2 class="text-highlighted text-2xl font-semibold tracking-tight">
+        <h2
+          class="text-highlighted font-display text-2xl font-semibold tracking-tight"
+        >
           Reset your password
         </h2>
 

@@ -3,6 +3,9 @@ import type { NavigationMenuItem } from "@nuxt/ui";
 
 const route = useRoute();
 
+// Set by /admin/wallpaper to drop the max width for side-by-side previews.
+const ultrawide = useState("admin-ultrawide", () => false);
+
 const isActive = (path: string) => {
   if (path === "/admin") {
     return route.path === "/admin";
@@ -57,20 +60,22 @@ const items = computed<NavigationMenuItem[][]>(() => [
         class="border-default bg-default/75 sticky top-0 z-20 border-b backdrop-blur-xl"
       >
         <div
-          class="mx-auto flex h-14 w-full max-w-(--ui-container) items-center px-4 sm:px-6 lg:px-8"
+          class="mx-auto flex h-14 w-full items-center px-4 sm:px-6 lg:px-8"
+          :class="{ 'max-w-(--ui-container)': !ultrawide }"
         >
           <UNavigationMenu
             :items="items"
             color="neutral"
-            class="min-w-0 flex-1"
+            class="-ml-2.5 min-w-0 flex-1"
           />
 
-          <ColorModeToggle class="shrink-0" />
+          <ColorModeToggle class="-mr-1.5 shrink-0" />
         </div>
       </header>
 
       <div
-        class="mx-auto w-full max-w-(--ui-container) px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+        class="mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+        :class="{ 'max-w-(--ui-container)': !ultrawide }"
       >
         <slot />
       </div>

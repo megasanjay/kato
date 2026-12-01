@@ -62,10 +62,10 @@ const items = computed<NavigationMenuItem[][]>(() => [
           <UNavigationMenu
             :items="items"
             color="neutral"
-            class="min-w-0 flex-1"
+            class="-ml-2.5 min-w-0 flex-1"
           />
 
-          <ColorModeToggle class="shrink-0" />
+          <ColorModeToggle class="-mr-1.5 shrink-0" />
         </div>
       </header>
 

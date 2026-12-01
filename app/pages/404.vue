@@ -5,7 +5,9 @@
     >
       <p class="text-muted text-sm font-medium tracking-wide uppercase">404</p>
 
-      <h1 class="text-highlighted mt-2 text-2xl font-semibold tracking-tight">
+      <h1
+        class="text-highlighted font-display mt-2 text-2xl font-semibold tracking-tight"
+      >
         Page not found
       </h1>
 

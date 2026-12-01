@@ -290,7 +290,7 @@ async function changePassword() {
 
           <div class="flex min-w-0 flex-col justify-center p-6 sm:p-8">
             <h1
-              class="text-highlighted truncate text-2xl font-semibold tracking-tight"
+              class="text-highlighted font-display truncate text-2xl font-semibold tracking-tight"
             >
               {{ userData?.firstName }} {{ userData?.lastName }}
             </h1>
