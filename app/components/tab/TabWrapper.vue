@@ -34,26 +34,37 @@ const activeTab = computed({
       <div class="border-fg/20 w-full border-b" />
 
       <div class="mt-2 -ml-2 flex items-start justify-start">
-        <UTooltip
+        <!-- The active tab shows its name inline; the rest stay icon-only. -->
+        <button
           v-for="item in items"
           :key="item.value"
-          :text="item.label"
-          :delay-duration="200"
-          placement="bottom"
+          type="button"
+          :aria-label="item.label"
+          :aria-pressed="activeTab === item.value"
+          class="flex cursor-pointer items-center border-b-2 px-2 py-1 transition-colors"
+          :class="
+            activeTab === item.value
+              ? 'border-fg/40 text-fg/80'
+              : 'text-fg/50 hover:text-fg/70 border-transparent'
+          "
+          @click="activeTab = item.value"
         >
-          <button
-            type="button"
-            class="cursor-pointer border-b-2 px-2 py-1 transition-colors"
+          <UIcon :name="item.icon" class="size-4 shrink-0" />
+
+          <!-- 0fr -> 1fr grid columns animates the label's width open/closed. -->
+          <span
+            class="grid transition-[grid-template-columns,opacity] duration-300 ease-out"
             :class="
               activeTab === item.value
-                ? 'border-fg/40 text-fg/80'
-                : 'text-fg/50 hover:text-fg/70 border-transparent'
+                ? 'grid-cols-[1fr] opacity-100'
+                : 'grid-cols-[0fr] opacity-0'
             "
-            @click="activeTab = item.value"
           >
-            <UIcon :name="item.icon" class="size-4" />
-          </button>
-        </UTooltip>
+            <span class="overflow-hidden pl-1.5 text-xs whitespace-nowrap">
+              {{ item.label }}
+            </span>
+          </span>
+        </button>
       </div>
     </div>
   </div>
