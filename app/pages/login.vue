@@ -127,15 +127,6 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           </UFormField>
 
           <UFormField label="Password" name="password">
-            <template #hint>
-              <NuxtLink
-                to="/forgot-password"
-                class="text-muted hover:text-highlighted text-xs font-medium underline-offset-4 hover:underline"
-              >
-                Forgot your password?
-              </NuxtLink>
-            </template>
-
             <UInput
               v-model="state.password"
               :type="showPassword ? 'text' : 'password'"

@@ -168,7 +168,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <p class="text-muted text-center text-xs">
           By signing up, you agree to our
           <NuxtLink
-            to="/signup"
+            to="/terms"
             class="text-default font-medium underline-offset-4 hover:underline"
           >
             Terms of Service</NuxtLink
