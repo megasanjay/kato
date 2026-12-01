@@ -18,6 +18,16 @@ const handleLogout = async () => {
       />
     </UTooltip>
 
+    <UTooltip text="How to use Kato" placement="top">
+      <UButton
+        to="/about"
+        variant="ghost"
+        size="lg"
+        icon="material-symbols:help-outline-rounded"
+        class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
+      />
+    </UTooltip>
+
     <UTooltip text="Adjust Kato settings" placement="top">
       <UButton
         to="/settings/wallpaper"
