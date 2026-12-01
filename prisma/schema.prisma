@@ -130,7 +130,8 @@ model StaticCountdownInterval {
     userId String @id
     user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    intervalName String // e.g. "minute", "hour", "day", "week", "month", "year"
+    intervalName String // "hour", "day", "workday", "week", "month", "year"
+    displayStyle String @default("dots") // "dots" | "bar"
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

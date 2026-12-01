@@ -9,9 +9,10 @@ const mounted = ref(false);
 const toast = useToast();
 const { loggedIn } = useUserSession();
 
-// Nudge logged-in users without two-factor auth on every homepage visit.
+// Nudge logged-in users without two-factor auth on every homepage visit
+// (skipped in development so it doesn't get in the way).
 async function remindAboutTwoFactor() {
-  if (!loggedIn.value) {
+  if (import.meta.dev || !loggedIn.value) {
     return;
   }
 

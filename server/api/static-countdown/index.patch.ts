@@ -1,21 +1,15 @@
 import { z } from "zod";
 
-const ALLOWED_INTERVALS = [
-  "minute",
-  "hour",
-  "day",
-  "day-minute",
-  "week",
-  "month",
-  "quarter",
-  "year",
-  "year-month",
-  "workday",
-] as const;
-
-const schema = z.object({
-  intervalName: z.enum(ALLOWED_INTERVALS),
-});
+const schema = z
+  .object({
+    intervalName: z.enum(STATIC_COUNTDOWN_INTERVALS).optional(),
+    displayStyle: z.enum(STATIC_COUNTDOWN_STYLES).optional(),
+  })
+  .refine(
+    (body) =>
+      body.intervalName !== undefined || body.displayStyle !== undefined,
+    { message: "Nothing to update" },
+  );
 
 export default defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
@@ -24,26 +18,24 @@ export default defineEventHandler(async (event) => {
 
   const body = await readValidatedBody(event, schema.parse);
 
-  // upsert static countdown interval for the user with the new interval name
-  const updateInterval = await prisma.staticCountdownInterval.upsert({
-    where: {
-      userId: user.id,
-    },
+  const settings = await prisma.staticCountdownInterval.upsert({
+    where: { userId: user.id },
+    // strictUndefinedChecks rejects explicit `undefined`, so only include
+    // the fields that were sent.
     update: {
-      intervalName: body.intervalName,
+      ...(body.intervalName && { intervalName: body.intervalName }),
+      ...(body.displayStyle && { displayStyle: body.displayStyle }),
     },
     create: {
       userId: user.id,
-      intervalName: body.intervalName,
+      intervalName: body.intervalName ?? DEFAULT_STATIC_COUNTDOWN_INTERVAL,
+      displayStyle: body.displayStyle ?? DEFAULT_STATIC_COUNTDOWN_STYLE,
     },
+    select: { intervalName: true, displayStyle: true },
   });
 
-  if (!updateInterval) {
-    throw createError({
-      statusCode: 500,
-      message: "Failed to update static countdown interval",
-    });
-  }
-
-  return updateInterval;
+  return {
+    intervalName: normalizeStaticCountdownInterval(settings.intervalName),
+    displayStyle: normalizeStaticCountdownStyle(settings.displayStyle),
+  };
 });
