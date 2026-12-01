@@ -31,6 +31,9 @@ export default defineNuxtConfig({
       maxAge: 60 * 60 * 24 * 30, // 1 month
     },
     public: {
+      // Canonical origin used for sitemap, robots.txt, canonical links and
+      // Open Graph URLs. Override with NUXT_PUBLIC_SITE_URL for other hosts.
+      siteUrl: "https://kato.day",
       limits: {
         itemLimit: 100,
         itemWarnThreshold: 90,

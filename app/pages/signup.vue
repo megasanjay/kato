@@ -11,6 +11,8 @@ if (loggedIn.value) {
 
 useSeoMeta({
   title: "Signup",
+  description:
+    "Create a free Kato account to save your todos, habits, notes, countdowns and RSS feeds across devices. No email needed.",
 });
 
 const toast = useToast();

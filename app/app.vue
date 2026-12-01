@@ -69,9 +69,45 @@ useHead({
   ],
 });
 
+// Search and social metadata shared by every page. Pages set their own
+// title/description; everything else falls back to these defaults.
+const route = useRoute();
+const { siteUrl } = useRuntimeConfig().public;
+
+// Canonical URL without query string or hash, so ?redirect=... variants of a
+// page are not indexed as duplicates.
+const canonicalUrl = computed(
+  () => `${siteUrl}${route.path === "/" ? "/" : route.path.replace(/\/$/, "")}`,
+);
+
+// Account-only and admin pages are not useful in search results.
+const noIndex = computed(
+  () =>
+    route.path === "/404" ||
+    ROBOTS_DISALLOW.some((path) => route.path.startsWith(path)),
+);
+
+useHead({
+  link: [{ rel: "canonical", href: canonicalUrl, key: "canonical" }],
+});
+
 useSeoMeta({
-  titleTemplate: "%s",
-  twitterCard: "summary_large_image",
+  titleTemplate: (title) =>
+    !title || title.includes(SITE_NAME)
+      ? title || SITE_NAME
+      : `${title} · ${SITE_NAME}`,
+  description: SITE_DESCRIPTION,
+  ogSiteName: SITE_NAME,
+  ogType: "website",
+  ogLocale: "en_US",
+  ogUrl: canonicalUrl,
+  ogImage: `${siteUrl}/web-app-manifest-512x512.png`,
+  ogImageAlt: "Kato logo",
+  twitterCard: "summary",
+  robots: () =>
+    noIndex.value
+      ? "noindex, nofollow"
+      : "index, follow, max-image-preview:large",
 });
 </script>
 

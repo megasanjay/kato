@@ -14,6 +14,8 @@ if (loggedIn.value) {
 
 useSeoMeta({
   title: "Login",
+  description:
+    "Log in to Kato to see your todos, habits, notes, countdowns and RSS feeds on your new tab page.",
 });
 
 const toast = useToast();
@@ -23,7 +25,10 @@ const showPassword = ref(false);
 
 const schema = z.object({
   username: z.string().min(1, "Username is required"),
-  password: z.string().min(8, "Must be at least 8 characters").max(256, "Must be at most 256 characters"),
+  password: z
+    .string()
+    .min(8, "Must be at least 8 characters")
+    .max(256, "Must be at most 256 characters"),
 });
 
 type Schema = z.output<typeof schema>;

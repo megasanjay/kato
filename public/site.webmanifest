@@ -1,6 +1,9 @@
 {
-  "name": "MyWebSite",
-  "short_name": "MySite",
+  "name": "Kato",
+  "short_name": "Kato",
+  "description": "A calm new tab page with a new wallpaper every day, todos, habits, notes, a Pomodoro timer, countdowns and RSS feeds.",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",

@@ -1,7 +1,51 @@
 <script setup lang="ts">
 // Landing page that fades in the time-focused home experience.
+const { siteUrl } = useRuntimeConfig().public;
+
 useSeoMeta({
-  title: "Kato",
+  title: "Kato | A calm new tab page with daily wallpapers",
+  description: SITE_DESCRIPTION,
+});
+
+// Structured data so search engines understand what Kato is.
+useHead({
+  script: [
+    {
+      key: "ld-json-website",
+      type: "application/ld+json",
+      innerHTML: JSON.stringify([
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: SITE_NAME,
+          url: `${siteUrl}/`,
+          description: SITE_DESCRIPTION,
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: SITE_NAME,
+          url: `${siteUrl}/`,
+          description: SITE_DESCRIPTION,
+          applicationCategory: "ProductivityApplication",
+          operatingSystem: "Any (web browser)",
+          browserRequirements: "Requires JavaScript",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          featureList: [
+            "Custom new tab page",
+            "New wallpaper every day",
+            "Clock",
+            "Todo list",
+            "Habit tracker",
+            "Notes",
+            "Pomodoro timer",
+            "Countdowns",
+            "RSS feed reader",
+          ],
+        },
+      ]),
+    },
+  ],
 });
 
 const mounted = ref(false);
@@ -53,6 +97,16 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="parent flex h-full w-full">
+    <!-- The visible UI renders after mount; this gives crawlers and screen
+         readers a server-rendered summary of the page. -->
+    <div class="sr-only">
+      <h1>Kato: a calm new tab page</h1>
+      <p>{{ SITE_DESCRIPTION }}</p>
+      <NuxtLink to="/about"
+        >About Kato and how to set it as your new tab</NuxtLink
+      >
+    </div>
+
     <Transition name="fast-fade-blur" appear mode="out-in">
       <div
         v-if="mounted"
