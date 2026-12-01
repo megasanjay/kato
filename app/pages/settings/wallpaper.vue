@@ -180,6 +180,14 @@ onMounted(() => {
   }
 });
 
+const { preferences } = useUserPreferences();
+const updatePreferences = useUpdateUserPreferences();
+
+const parallaxEnabled = computed({
+  get: () => preferences.value.wallpaperParallax,
+  set: (wallpaperParallax) => updatePreferences({ wallpaperParallax }),
+});
+
 const dateLabel = (date: string) =>
   date === today ? "Today" : dayjs(date).format("dddd, MMMM D");
 </script>
@@ -192,6 +200,14 @@ const dateLabel = (date: string) =>
       description="Today's photo, who took it, and the ones that came before."
     />
 
+    <UCard class="shrink-0" :ui="{ body: 'p-4 sm:px-6 sm:py-4' }">
+      <USwitch
+        v-model="parallaxEnabled"
+        label="Parallax effect"
+        description="Shifts the home wallpaper as you move your mouse."
+      />
+    </UCard>
+
     <USkeleton
       v-if="status === 'pending' && !selected"
       class="min-h-48 w-full flex-1 rounded-xl"
@@ -201,7 +217,10 @@ const dateLabel = (date: string) =>
       v-else-if="!selected"
       :ui="{ body: 'flex flex-col items-center gap-2 py-12 text-center' }"
     >
-      <UIcon name="material-symbols:image-not-supported" class="text-muted size-8" />
+      <UIcon
+        name="material-symbols:image-not-supported"
+        class="text-muted size-8"
+      />
 
       <p class="text-highlighted text-sm font-medium">No wallpapers yet</p>
 
@@ -228,7 +247,10 @@ const dateLabel = (date: string) =>
             ref="heroImage"
             :key="heroSrc"
             :src="heroSrc"
-            :alt="capitalize(selected.description) || `Wallpaper for ${dateLabel(selected.date)}`"
+            :alt="
+              capitalize(selected.description) ||
+              `Wallpaper for ${dateLabel(selected.date)}`
+            "
             class="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
             :class="loaded[heroSrc] ? 'opacity-100' : 'opacity-0'"
             @load="markLoaded(heroSrc)"
@@ -262,12 +284,17 @@ const dateLabel = (date: string) =>
                 v-if="locationOf(selected)"
                 class="text-muted inline-flex items-center gap-1"
               >
-                <UIcon name="material-symbols:location-on-outline" class="size-4" />
+                <UIcon
+                  name="material-symbols:location-on-outline"
+                  class="size-4"
+                />
                 {{ locationOf(selected) }}
               </span>
             </div>
 
-            <p class="text-highlighted text-lg leading-snug font-medium text-pretty">
+            <p
+              class="text-highlighted text-lg leading-snug font-medium text-pretty"
+            >
               {{ capitalize(selected.description) || "Untitled photo" }}
             </p>
           </div>
@@ -344,7 +371,7 @@ const dateLabel = (date: string) =>
                 :class="
                   wallpaper.date === selected.date
                     ? 'ring-inverted'
-                    : 'ring-transparent group-hover:ring-accented'
+                    : 'group-hover:ring-accented ring-transparent'
                 "
                 :style="placeholderStyle(wallpaper.blurhash)"
               >
@@ -366,7 +393,11 @@ const dateLabel = (date: string) =>
                     : 'text-muted'
                 "
               >
-                {{ wallpaper.date === today ? "Today" : dayjs(wallpaper.date).format("ddd D") }}
+                {{
+                  wallpaper.date === today
+                    ? "Today"
+                    : dayjs(wallpaper.date).format("ddd D")
+                }}
               </span>
             </button>
           </li>

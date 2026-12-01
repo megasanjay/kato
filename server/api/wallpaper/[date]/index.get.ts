@@ -20,6 +20,9 @@ export default defineEventHandler(async (event) => {
       authorName: true,
       portfolioUrl: true,
       blurhash: true,
+      imageID: true,
+      theme: true,
+      parallax: true,
     },
     where: {
       date,
@@ -33,5 +36,20 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return JSON.stringify(image);
+  const { imageID, theme, parallax, ...wallpaper } = image;
+
+  // Checked separately so the depth map bytes are never loaded here. Skipped
+  // for wallpapers shown flat (space shots, or turned off by an admin).
+  const hasDepthMap =
+    resolveWallpaperParallax(parallax, theme) &&
+    (await prisma.background.count({
+      where: { imageID, depthMap: { not: null } },
+    })) > 0;
+
+  return JSON.stringify({
+    ...wallpaper,
+    depthMapUrl: hasDepthMap
+      ? `/api/wallpaper/depth/${encodeURIComponent(imageID)}`
+      : null,
+  });
 });

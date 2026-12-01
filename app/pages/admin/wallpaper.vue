@@ -20,6 +20,7 @@ type AdminWallpaper = {
   city: string;
   country: string;
   colorMode: "light" | "dark";
+  parallax: boolean;
   createdAt: string;
 };
 
@@ -267,6 +268,47 @@ const setColorMode = async (
 
 const toggleColorMode = (wallpaper: AdminWallpaper) =>
   setColorMode(wallpaper, wallpaper.colorMode === "light" ? "dark" : "light");
+
+// Space shots and other photos without real depth look warped with parallax,
+// so admins can show any wallpaper flat (the fetch script guesses a default).
+const toggleParallax = async (wallpaper: AdminWallpaper) => {
+  if (updatingId.value) {
+    return;
+  }
+
+  const parallax = !wallpaper.parallax;
+  wallpaper.parallax = parallax;
+  updatingId.value = wallpaper.id;
+
+  try {
+    await $fetch(`/api/admin/wallpaper/${wallpaper.id}`, {
+      method: "PATCH",
+      body: { parallax },
+    });
+
+    toast.add({
+      title: parallax ? "Parallax on" : "Showing flat",
+      description: `${formattedDate(wallpaper.date)} will ${parallax ? "use the parallax effect" : "be shown without parallax"}.`,
+      color: "success",
+      icon: "material-symbols:check-circle",
+    });
+  } catch (patchError: unknown) {
+    wallpaper.parallax = !parallax;
+
+    toast.add({
+      title: "Failed to update parallax",
+      description:
+        errorMessage(patchError) || "Could not update the parallax setting.",
+      color: "error",
+      icon: "material-symbols:error",
+    });
+  } finally {
+    updatingId.value = null;
+  }
+};
+
+const parallaxIcon = (wallpaper: AdminWallpaper) =>
+  wallpaper.parallax ? "i-lucide-layers" : "i-lucide-square";
 
 const deleteWallpaper = async (wallpaper: AdminWallpaper) => {
   if (deletingId.value) {
@@ -581,6 +623,18 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   color="neutral"
                   variant="solid"
                   class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
+                  :icon="parallaxIcon(todayWallpaper)"
+                  :loading="updatingId === todayWallpaper.id"
+                  @click="toggleParallax(todayWallpaper)"
+                >
+                  {{ todayWallpaper.parallax ? "Parallax" : "Flat" }}
+                </UButton>
+
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="solid"
+                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
                   icon="material-symbols:refresh"
                   :loading="regeneratingId === todayWallpaper.id"
                   @click="regenerateWallpaper(todayWallpaper)"
@@ -707,6 +761,28 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                     :label="relativeDay(wallpaper.date)"
                   />
                 </div>
+
+                <UTooltip
+                  :text="
+                    wallpaper.parallax
+                      ? 'Parallax on - click to show flat'
+                      : 'Shown flat - click to use parallax'
+                  "
+                >
+                  <button
+                    type="button"
+                    class="absolute top-3 right-12 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/35 text-white shadow-sm ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/55 disabled:cursor-wait"
+                    :disabled="updatingId === wallpaper.id"
+                    :aria-label="
+                      wallpaper.parallax
+                        ? 'Show without parallax'
+                        : 'Use the parallax effect'
+                    "
+                    @click="toggleParallax(wallpaper)"
+                  >
+                    <UIcon :name="parallaxIcon(wallpaper)" class="size-4" />
+                  </button>
+                </UTooltip>
 
                 <UTooltip
                   :text="`Text is ${wallpaper.colorMode} - click to switch`"
@@ -940,6 +1016,18 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
               >
                 {{ previewWallpaper.colorMode === "light" ? "Light" : "Dark" }}
                 text
+              </UButton>
+
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="solid"
+                class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
+                :icon="parallaxIcon(previewWallpaper)"
+                :loading="updatingId === previewWallpaper.id"
+                @click="toggleParallax(previewWallpaper)"
+              >
+                {{ previewWallpaper.parallax ? "Parallax" : "Flat" }}
               </UButton>
 
               <UButton

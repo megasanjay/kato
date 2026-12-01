@@ -4,11 +4,16 @@ packages:
 allowBuilds:
   '@parcel/watcher': true
   '@prisma/engines': true
+  '@vgpu/adapter-node': true
   argon2: true
   # Optional peer of nuxt-auth-utils' hasher; Kato hashes with argon2 instead.
   bcrypt: false
   esbuild: true
   prisma: true
+  protobufjs: true
   unrs-resolver: true
   vue-demi: true
+  webgpu: true
 
+minimumReleaseAgeExclude:
+  - img-auto-parallax@0.1.2

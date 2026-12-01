@@ -23,11 +23,20 @@ model Background {
     date  String
     theme String
 
-    blurhash      String
+    blurhash  String
     // Color mode Kato uses while this wallpaper is shown: "light" for bright
     // photos (dark text), "dark" for darker photos (white text). Computed from
     // the blurhash when the wallpaper is fetched; null = not yet analyzed.
-    colorMode     String?
+    colorMode String?
+
+    // Grayscale PNG depth map (near = bright) for the home page parallax effect,
+    // generated with img-auto-parallax when the wallpaper is fetched. A few
+    // dozen KB; null = not generated yet (see scripts/backfill-depth-maps.ts).
+    depthMap Bytes?
+    // Whether the home page applies the parallax effect to this wallpaper. Set
+    // from the theme and Unsplash tags when fetched (space shots stay flat) and
+    // overridable by admins; null = not analyzed, guessed from the theme.
+    parallax Boolean?
 
     imageID     String @unique
     url         String
@@ -79,6 +88,10 @@ model User {
     lastName  String @default("")
 
     admin Boolean @default(false)
+
+    // Preferences (GET/PATCH /api/user/preferences).
+    // Depth parallax on the home page wallpaper.
+    wallpaperParallax Boolean @default(true)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

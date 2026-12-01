@@ -1,6 +1,11 @@
 <script setup lang="ts">
 // Wallpaper loader that fetches the current day's image and renders the backdrop.
+import { useMediaQuery } from "@vueuse/core";
 import { decode } from "blurhash";
+
+// Max shift as a fraction of the viewport height. The library default (0.03)
+// is tuned for inline photos and feels seasick at full-screen size.
+const PARALLAX_STRENGTH = 0.02;
 
 const dayjs = useDayjs();
 const toast = useToast();
@@ -40,6 +45,48 @@ const image = computed(() => {
 });
 
 const wallpaperUrl = computed(() => image.value?.url ?? null);
+const depthMapUrl = computed<string | null>(
+  () => image.value?.depthMapUrl ?? null,
+);
+
+// Parallax is layered over the plain <img> and only revealed once it renders,
+// so SSR, no-WebGPU browsers and wallpapers without a depth map look the same
+// as before. Only the home page (vignette mode) gets it: the other layouts blur
+// the wallpaper behind panels.
+const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+// Settings > Wallpaper toggle.
+const { preferences } = useUserPreferences();
+const isParallaxDefined = ref(false);
+const isParallaxReady = ref(false);
+const hasParallaxFailed = ref(false);
+
+const wantsParallax = computed(
+  () =>
+    props.overlayMode === "vignette" &&
+    preferences.value.wallpaperParallax &&
+    !!wallpaperUrl.value &&
+    !!depthMapUrl.value &&
+    !prefersReducedMotion.value &&
+    !hasParallaxFailed.value,
+);
+
+const showParallax = computed(
+  () => wantsParallax.value && isParallaxDefined.value,
+);
+
+// Loaded lazily so pages without parallax never download the element. With a
+// precomputed depth map it never loads the depth model or ONNX Runtime either.
+const defineParallax = async () => {
+  if (isParallaxDefined.value) return;
+
+  try {
+    await import("img-auto-parallax/define");
+    isParallaxDefined.value = true;
+  } catch (e) {
+    console.error("Failed to load wallpaper parallax", e);
+    hasParallaxFailed.value = true;
+  }
+};
 
 // Decode at 1×1 to get the average color - pure JS, safe to run on the server.
 const blurhashBgColor = computed(() => {
@@ -68,6 +115,14 @@ const paintBlurhash = (hash: string) => {
   blurhashDataUrl.value = canvas.toDataURL();
 };
 
+watch(
+  wantsParallax,
+  (wanted) => {
+    if (wanted && import.meta.client) defineParallax();
+  },
+  { immediate: true },
+);
+
 onMounted(() => {
   const hash = image.value?.blurhash;
   if (hash) paintBlurhash(hash);
@@ -80,6 +135,8 @@ onMounted(() => {
 
 watch(wallpaperUrl, () => {
   isImageLoaded.value = false;
+  isParallaxReady.value = false;
+  hasParallaxFailed.value = false;
 });
 
 const overlayClass = computed(() => {
@@ -114,9 +171,26 @@ const overlayClass = computed(() => {
       class="wallpaper-image absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
       :class="isImageLoaded ? 'opacity-100' : 'opacity-0'"
       :src="wallpaperUrl ?? undefined"
+      crossorigin="anonymous"
       alt="Wallpaper"
       @load="isImageLoaded = true"
       @error="isImageLoaded = false"
+    />
+
+    <!-- Same crossorigin as the <img> above, so both share one download. -->
+    <img-auto-parallax
+      v-if="showParallax"
+      class="absolute inset-0 block h-full w-full object-cover transition-opacity duration-700"
+      :class="isParallaxReady ? 'opacity-100' : 'opacity-0'"
+      :src="wallpaperUrl"
+      :src-depth="depthMapUrl"
+      crossorigin="anonymous"
+      alt=""
+      aria-hidden="true"
+      trigger="page-hover"
+      :strength="PARALLAX_STRENGTH"
+      @parallax-ready="isParallaxReady = true"
+      @parallax-error="hasParallaxFailed = true"
     />
 
     <div

@@ -40,6 +40,7 @@ const fetchUnsplashPhotoDetails = async (
       city?: string | null;
       country?: string | null;
     };
+    tags?: { title: string }[];
   }>;
 };
 
@@ -193,12 +194,16 @@ export default defineEventHandler(async (event) => {
   const portfolioUrl =
     portfolioFromUnsplash || `https://unsplash.com/@${username}`;
 
+  const url = `${replacementPhoto.urls.raw}&auto=format`;
+  // Always overwrite: the old depth map belongs to the replaced photo.
+  const depthMap = await tryGenerateWallpaperDepthMap(url);
+
   return prisma.background.update({
     where: { id: currentWallpaper.id },
     data: {
       imageID: replacementPhoto.id,
       theme,
-      url: `${replacementPhoto.urls.raw}&auto=format`,
+      url,
       unsplashUrl: replacementPhoto.links.html,
       description,
       username,
@@ -208,6 +213,11 @@ export default defineEventHandler(async (event) => {
       country: details.location?.country || "Unknown",
       blurhash: replacementPhoto.blur_hash ?? "",
       colorMode: getWallpaperColorMode(replacementPhoto.blur_hash),
+      depthMap,
+      parallax: getWallpaperParallax(
+        theme,
+        (details.tags ?? []).map((tag) => tag.title),
+      ),
     },
     select: {
       id: true,
@@ -221,6 +231,7 @@ export default defineEventHandler(async (event) => {
       city: true,
       country: true,
       colorMode: true,
+      parallax: true,
       createdAt: true,
     },
   });
