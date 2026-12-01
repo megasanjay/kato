@@ -65,10 +65,8 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="fast-fade-blur" appear mode="out-in">
-      <div class="bottom-left">
-        <div class="wallpaper-vignette">
-          <MainTabs />
-        </div>
+      <div class="bottom-left wallpaper-vignette">
+        <MainTabs />
       </div>
     </Transition>
 
