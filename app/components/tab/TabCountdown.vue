@@ -60,7 +60,6 @@ const isFull = computed(() => countdowns.value.length >= ITEM_LIMIT);
 
 // ---- Add / edit modal ----
 
-const newTitle = ref("");
 const isModalOpen = ref(false);
 const isSaving = ref(false);
 const editingId = ref<string | null>(null);
@@ -97,7 +96,6 @@ const openCreateModal = () => {
   }
 
   resetForm();
-  form.title = newTitle.value.trim();
   form.targetDate = toDateTimeLocal(dayjs().add(1, "day").toDate());
   isModalOpen.value = true;
 };
@@ -120,10 +118,6 @@ const closeModal = () => {
 watch(isModalOpen, (open) => {
   if (!open) resetForm();
 });
-
-const onInputKeydown = (e: KeyboardEvent) => {
-  if (e.key === "Enter") openCreateModal();
-};
 
 // ---- Scheduling ----
 
@@ -429,7 +423,6 @@ const saveCountdown = async () => {
       });
 
       countdowns.value.push(created);
-      newTitle.value = "";
     }
 
     closeModal();
@@ -479,15 +472,7 @@ const deleteCountdown = async (id: string) => {
 
     <div v-else class="flex flex-col gap-3">
       <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
-        <input
-          v-model="newTitle"
-          type="text"
-          placeholder="Add a countdown..."
-          :maxlength="TITLE_MAX_LENGTH"
-          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
-          :disabled="isFull"
-          @keydown="onInputKeydown"
-        />
+        <p class="text-fg/70 flex-1 text-sm">Your countdowns</p>
 
         <span
           v-if="countdowns.length > 0 && now"
@@ -495,7 +480,7 @@ const deleteCountdown = async (id: string) => {
           >{{ upcomingCount }} upcoming</span
         >
 
-        <UTooltip text="Pick a date">
+        <UTooltip text="Add a countdown">
           <button
             type="button"
             class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
