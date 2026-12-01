@@ -16,12 +16,15 @@ export default defineEventHandler(async (event) => {
       country: true,
       colorMode: true,
       blurhash: true,
+      theme: true,
+      parallax: true,
       createdAt: true,
     },
   });
 
-  return wallpapers.map(({ blurhash, ...wallpaper }) => ({
+  return wallpapers.map(({ blurhash, theme, ...wallpaper }) => ({
     ...wallpaper,
     colorMode: resolveWallpaperColorMode(wallpaper.colorMode, blurhash),
+    parallax: resolveWallpaperParallax(wallpaper.parallax, theme),
   }));
 });

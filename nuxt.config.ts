@@ -61,8 +61,16 @@ export default defineNuxtConfig({
     },
   },
   eslint: {},
+  vue: {
+    compilerOptions: {
+      // Wallpaper parallax (img-auto-parallax), registered on the client only.
+      isCustomElement: (tag) => tag === "img-auto-parallax",
+    },
+  },
   vite: {
     optimizeDeps: {
+      // Ships its own wasm/model assets that pre-bundling would break.
+      exclude: ["img-auto-parallax", "onnxruntime-web"],
       include: [
         "dayjs", // CJS
         "dayjs/plugin/updateLocale", // CJS

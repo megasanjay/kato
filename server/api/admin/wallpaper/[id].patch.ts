@@ -1,8 +1,12 @@
 import { z } from "zod";
 
-const schema = z.object({
-  colorMode: z.enum(WALLPAPER_COLOR_MODES),
-});
+const schema = z
+  .object({
+    colorMode: z.enum(WALLPAPER_COLOR_MODES),
+    parallax: z.boolean(),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, "Nothing to update");
 
 export default defineEventHandler(async (event) => {
   await isAdmin(event);
@@ -26,12 +30,11 @@ export default defineEventHandler(async (event) => {
 
   return prisma.background.update({
     where: { id },
-    data: {
-      colorMode: body.colorMode,
-    },
+    data: body,
     select: {
       id: true,
       colorMode: true,
+      parallax: true,
     },
   });
 });
