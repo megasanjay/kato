@@ -1,146 +1,145 @@
+// Site-wide overview. Detail for wallpapers, RSS, and individual users lives on
+// their own admin pages; this only keeps the numbers worth checking at a glance.
+const SIGNUP_WEEKS = 12;
+
 export default defineEventHandler(async (event) => {
   const {
     public: { limits },
   } = useRuntimeConfig(event);
   await isAdmin(event);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const staleBefore = new Date(
-    Date.now() - limits.rss.staleHours * 60 * 60 * 1000,
-  );
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+  const weekAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
+  const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
+  const staleBefore = new Date(now - limits.rss.staleHours * 60 * 60 * 1000);
 
   const [
-    usersCount,
-    adminUsersCount,
-    wallpapersCount,
-    todosCount,
-    notesCount,
-    countdownsCount,
-    upcomingWallpapersCount,
-    todayWallpapersCount,
-    lightModeWallpapersCount,
-    rssFeedsCount,
-    rssSubscriptionsCount,
-    rssItemsCount,
-    staleRssFeedsCount,
-    rssFeedsWithNoItemsCount,
     users,
+    todosLastWeek,
+    notesLastWeek,
+    countdownsLastWeek,
+    habitCheckInsLastWeek,
+    lastScheduledWallpaper,
+    todayWallpaperCount,
+    subscribedFeeds,
+    staleFeeds,
   ] = await prisma.$transaction([
-    prisma.user.count(),
-    prisma.user.count({ where: { admin: true } }),
-    prisma.background.count(),
-    prisma.todo.count(),
-    prisma.note.count(),
-    prisma.countdown.count(),
-    prisma.background.count({ where: { date: { gt: today } } }),
+    prisma.user.findMany({
+      select: {
+        createdAt: true,
+        totpEnabled: true,
+        _count: {
+          select: {
+            todos: true,
+            notes: true,
+            countdowns: true,
+            habits: true,
+          },
+        },
+      },
+    }),
+    prisma.todo.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.note.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.countdown.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.habitCompletion.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.background.findFirst({
+      where: { date: { gte: today } },
+      orderBy: { date: "desc" },
+      select: { date: true },
+    }),
     prisma.background.count({ where: { date: today } }),
-    prisma.background.count({ where: { colorMode: "light" } }),
-    prisma.rssFeed.count(),
-    prisma.userRssFeed.count(),
-    prisma.rssFeedItem.count(),
+    prisma.rssFeed.count({ where: { userRssFeeds: { some: {} } } }),
     prisma.rssFeed.count({
       where: {
         userRssFeeds: { some: {} },
         OR: [{ lastFetchedAt: null }, { lastFetchedAt: { lt: staleBefore } }],
       },
     }),
-    prisma.rssFeed.count({
-      where: {
-        userRssFeeds: { some: {} },
-        rssFeedItems: { none: {} },
-      },
-    }),
-    prisma.user.findMany({
-      select: {
-        id: true,
-        _count: {
-          select: {
-            todos: true,
-            notes: true,
-            countdowns: true,
-          },
-        },
-      },
-    }),
   ]);
 
-  const userCount = users.length || 1;
+  const userCount = users.length;
 
-  let todosAtOrOverLimit = 0;
-  let notesAtOrOverLimit = 0;
-  let countdownsAtOrOverLimit = 0;
-  let maxTodosUsagePercent = 0;
-  let maxNotesUsagePercent = 0;
-  let maxCountdownsUsagePercent = 0;
+  // Signups bucketed into weeks ending today, oldest first.
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+  const signupsByWeek = Array.from({ length: SIGNUP_WEEKS }, (_, index) => ({
+    weekStart: new Date(now - (SIGNUP_WEEKS - index) * weekMs).toISOString(),
+    count: 0,
+  }));
 
   for (const user of users) {
-    const todosUsage = Math.round((user._count.todos / limits.itemLimit) * 100);
-    const notesUsage = Math.round((user._count.notes / limits.itemLimit) * 100);
-    const countdownsUsage = Math.round(
-      (user._count.countdowns / limits.itemLimit) * 100,
-    );
+    const weeksAgo = Math.floor((now - user.createdAt.getTime()) / weekMs);
 
-    maxTodosUsagePercent = Math.max(maxTodosUsagePercent, todosUsage);
-    maxNotesUsagePercent = Math.max(maxNotesUsagePercent, notesUsage);
-    maxCountdownsUsagePercent = Math.max(
-      maxCountdownsUsagePercent,
-      countdownsUsage,
-    );
-
-    if (user._count.todos >= limits.itemLimit) {
-      todosAtOrOverLimit += 1;
-    }
-
-    if (user._count.notes >= limits.itemLimit) {
-      notesAtOrOverLimit += 1;
-    }
-
-    if (user._count.countdowns >= limits.itemLimit) {
-      countdownsAtOrOverLimit += 1;
+    if (weeksAgo < SIGNUP_WEEKS) {
+      signupsByWeek[SIGNUP_WEEKS - 1 - weeksAgo]!.count += 1;
     }
   }
 
+  const contentType = (
+    key: "todos" | "notes" | "countdowns" | "habits",
+    label: string,
+    limit: number,
+    createdLastWeek: number,
+  ) => {
+    const warnAt = Math.ceil((limit * limits.itemWarnThreshold) / 100);
+    const total = users.reduce((sum, user) => sum + user._count[key], 0);
+
+    return {
+      key,
+      label,
+      total,
+      limit,
+      createdLastWeek,
+      averagePerUser: userCount ? Number((total / userCount).toFixed(1)) : 0,
+      usersNearLimit: users.filter(
+        (user) => user._count[key] >= warnAt && user._count[key] < limit,
+      ).length,
+      usersAtLimit: users.filter((user) => user._count[key] >= limit).length,
+    };
+  };
+
+  const scheduledThrough = lastScheduledWallpaper?.date ?? null;
+
   return {
-    generatedAt: new Date().toISOString(),
-    totals: {
-      users: usersCount,
-      adminUsers: adminUsersCount,
-      wallpapers: wallpapersCount,
-      todos: todosCount,
-      notes: notesCount,
-      countdowns: countdownsCount,
+    generatedAt: new Date(now).toISOString(),
+    users: {
+      total: userCount,
+      twoFactor: users.filter((user) => user.totpEnabled).length,
+      newLast30Days: users.filter((user) => user.createdAt >= monthAgo).length,
+      signupsByWeek,
     },
-    wallpapers: {
-      today: todayWallpapersCount,
-      upcoming: upcomingWallpapersCount,
-      lightMode: lightModeWallpapersCount,
-    },
-    rss: {
-      feeds: rssFeedsCount,
-      subscriptions: rssSubscriptionsCount,
-      items: rssItemsCount,
-      staleFeeds: staleRssFeedsCount,
-      feedsWithNoItems: rssFeedsWithNoItemsCount,
-      perUserFeedLimit: limits.rss.userFeedLimit,
-      perFeedItemLimit: limits.rss.itemsPerFeed,
-      staleAfterHours: limits.rss.staleHours,
-    },
-    limits: {
-      itemLimit: limits.itemLimit,
-      usersAtOrOverLimit: {
-        todos: todosAtOrOverLimit,
-        notes: notesAtOrOverLimit,
-        countdowns: countdownsAtOrOverLimit,
+    content: [
+      contentType("todos", "Todos", limits.itemLimit, todosLastWeek),
+      contentType("notes", "Notes", limits.itemLimit, notesLastWeek),
+      contentType(
+        "countdowns",
+        "Countdowns",
+        limits.itemLimit,
+        countdownsLastWeek,
+      ),
+      // Habits count check-ins instead of new habits as weekly activity.
+      contentType(
+        "habits",
+        "Habits",
+        limits.habit.habitLimit,
+        habitCheckInsLastWeek,
+      ),
+    ],
+    health: {
+      wallpaper: {
+        hasToday: todayWallpaperCount > 0,
+        scheduledThrough,
+        runwayDays: scheduledThrough
+          ? Math.round(
+              (new Date(scheduledThrough).getTime() -
+                new Date(today).getTime()) /
+                (24 * 60 * 60 * 1000),
+            )
+          : 0,
       },
-      maxUsagePercent: {
-        todos: maxTodosUsagePercent,
-        notes: maxNotesUsagePercent,
-        countdowns: maxCountdownsUsagePercent,
-      },
-      averagePerUser: {
-        todos: Number((todosCount / userCount).toFixed(2)),
-        notes: Number((notesCount / userCount).toFixed(2)),
-        countdowns: Number((countdownsCount / userCount).toFixed(2)),
+      rss: {
+        subscribedFeeds,
+        staleFeeds,
       },
     },
   };
