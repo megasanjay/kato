@@ -33,32 +33,25 @@ const state = reactive({
   password: import.meta.dev ? "tR7kQ2mVx9Lp4Wz" : "",
 });
 
-async function onSubmit(event: FormSubmitEvent<Schema>) {
-  const body = {
-    username: event.data.username,
-    password: event.data.password,
-  };
+function finishLogin() {
+  toast.add({
+    title: "Login successful",
+    description: "You can now access your account",
+    icon: "material-symbols:check-circle-outline",
+  });
 
+  window.location.href = (routeQueryParams.redirect as string) || "/";
+}
+
+async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true;
 
   await $fetch("/api/auth/login", {
-    body,
+    body: { username: event.data.username, password: event.data.password },
     method: "POST",
   })
     .then(() => {
-      toast.add({
-        title: "Login successful",
-        description: "You can now access your account",
-        icon: "material-symbols:check-circle-outline",
-      });
-
-      if (routeQueryParams.redirect) {
-        console.log("redirecting to", routeQueryParams.redirect);
-
-        window.location.href = routeQueryParams.redirect as string;
-      } else {
-        window.location.href = "/";
-      }
+      finishLogin();
     })
     .catch((error) => {
       console.error(error);
@@ -66,7 +59,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       toast.add({
         title: "Error logging in",
         color: "error",
-        description: error.data.statusMessage,
+        description: error.data?.statusMessage,
         icon: "material-symbols:error",
       });
     })
@@ -127,6 +120,15 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           </UFormField>
 
           <UFormField label="Password" name="password">
+            <template #hint>
+              <NuxtLink
+                to="/forgot-password"
+                class="text-muted hover:text-highlighted text-xs underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </NuxtLink>
+            </template>
+
             <UInput
               v-model="state.password"
               :type="showPassword ? 'text' : 'password'"

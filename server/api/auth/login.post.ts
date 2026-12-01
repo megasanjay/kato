@@ -1,6 +1,7 @@
 // Auth endpoint that validates credentials and creates a logged-in user session.
+// Two-factor codes aren't needed to log in; they protect password changes and
+// resets instead.
 import { z } from "zod";
-import { compare } from "bcrypt";
 
 const loginSchema = z.object({
   username: z.string(),
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const session = await getUserSession(event);
 
   if ("user" in session) {
-    return sendRedirect(event, "/");
+    return { success: true };
   }
 
   const body = await readValidatedBody(event, (b) => loginSchema.safeParse(b));
@@ -30,15 +31,7 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  if (!user) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: "Invalid username or password",
-    });
-  }
-
-  // Check if the password matches
-  if (!(await compare(body.data.password, user.password))) {
+  if (!user || !(await verifyUserPassword(user.password, body.data.password))) {
     throw createError({
       statusCode: 401,
       statusMessage: "Invalid username or password",
@@ -60,5 +53,5 @@ export default defineEventHandler(async (event) => {
     userSessionField: "",
   });
 
-  return sendRedirect(event, "/");
+  return { success: true };
 });

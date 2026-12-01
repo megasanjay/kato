@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// Signup page that creates a user account and surfaces verification guidance.
+// Signup page that creates a user account.
 import { z } from "zod";
 import type { FormSubmitEvent } from "#ui/types";
 
-const config = useRuntimeConfig();
 const { loggedIn } = useUserSession();
 
 if (loggedIn.value) {
@@ -20,9 +19,9 @@ const loading = ref(false);
 const showPassword = ref(false);
 
 const schema = z.object({
-  username: z.string(),
-  lastName: z.string(),
-  firstName: z.string().optional(),
+  username: z.string().min(1, "Username is required"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().optional(),
   password: z.string().min(8, "Must be at least 8 characters"),
 });
 
@@ -53,10 +52,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       toast.add({
         title: "Account created successfully",
         color: "info",
-        description: config.public.ENABLE_EMAIL_VERIFICATION
-          ? "Please check your email to verify your account before logging in."
-          : "You can now log in to your account.",
-        icon: "material-symbols:mail-outline",
+        description:
+          "You can now log in. Set up two-factor authentication from your profile to be able to reset your password.",
+        icon: "material-symbols:check-circle-outline",
       });
       window.location.href = "/login";
     })

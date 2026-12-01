@@ -22,45 +22,54 @@ const sections = [
     ],
   },
   {
-    title: "3. Your content",
+    title: "3. Two-factor authentication and password recovery",
+    body: [
+      "Two-factor authentication is optional. You can turn it on at any time from your profile by scanning a QR code with an authenticator app. It is not required to log in, and we will remind you on the home page while it is turned off.",
+      "You must turn on two-factor authentication before you can change your password. Once it is on, you will be asked for a one-time code from your authenticator app when you change your password, reset a forgotten password or turn two-factor authentication off.",
+      "Kato does not use email for account recovery. The only way to reset a forgotten password is with a code from your authenticator app. If you have not set up two-factor authentication, or you lose access to your authenticator app, your account cannot be recovered and you will need to create a new one. Content in the old account will not be transferred.",
+      "Keep your authenticator app and device secure. Anyone with access to both your password and your authenticator codes can change your password.",
+    ],
+  },
+  {
+    title: "4. Your content",
     body: [
       "You keep ownership of the content you add to Kato, such as notes, todos, countdowns and RSS feed subscriptions.",
       "You give us permission to store, process and display that content only as needed to run the service for you.",
     ],
   },
   {
-    title: "4. Acceptable use",
+    title: "5. Acceptable use",
     body: [
       "Do not use Kato to break the law, infringe on the rights of others, distribute malware, or attempt to access accounts or systems you are not authorized to use.",
       "Do not interfere with the service, including by scraping it at high volume or attempting to overload or disrupt it.",
     ],
   },
   {
-    title: "5. Third-party content",
+    title: "6. Third-party content",
     body: [
       "Kato shows content from third parties, including wallpapers and articles from RSS feeds you subscribe to. That content belongs to its respective owners, and we are not responsible for its accuracy or availability.",
     ],
   },
   {
-    title: "6. Availability and changes",
+    title: "7. Availability and changes",
     body: [
       "We may change, suspend or discontinue any part of Kato at any time. We aim to keep the service running smoothly but do not guarantee it will always be available or free of errors.",
     ],
   },
   {
-    title: "7. Termination",
+    title: "8. Termination",
     body: [
       "You can stop using Kato at any time. We may suspend or close accounts that violate these terms.",
     ],
   },
   {
-    title: "8. Disclaimer and limitation of liability",
+    title: "9. Disclaimer and limitation of liability",
     body: [
       'Kato is provided "as is" without warranties of any kind. To the fullest extent permitted by law, we are not liable for any indirect, incidental or consequential damages, or for any loss of data, arising from your use of the service.',
     ],
   },
   {
-    title: "9. Changes to these terms",
+    title: "10. Changes to these terms",
     body: [
       "We may update these terms from time to time. When we do, we will update the date at the top of this page. Continuing to use Kato after an update means you accept the revised terms.",
     ],
@@ -71,7 +80,9 @@ const sections = [
 <template>
   <div class="bg-muted/90 h-full overflow-y-auto backdrop-blur-md">
     <UContainer class="max-w-3xl py-10 sm:py-14">
-      <div class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-10">
+      <div
+        class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-10"
+      >
         <UButton
           icon="i-heroicons-arrow-left-20-solid"
           label="Home"
@@ -79,7 +90,7 @@ const sections = [
           color="neutral"
           variant="ghost"
           size="sm"
-          class="-ml-2 mb-6"
+          class="mb-6 -ml-2"
         />
 
         <h1 class="text-highlighted text-3xl font-semibold tracking-tight">

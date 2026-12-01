@@ -63,12 +63,17 @@ model User {
     username String @unique
     password String
 
-    emailAddress String? // not required for signup, but can be added later for password reset and email verification
+    emailAddress String? // unused for now; kept for possible future use
 
-    emailVerified                 Boolean   @default(false)
-    emailVerifiedAt               DateTime?
-    emailVerificationToken        String?   @unique
-    emailVerificationTokenExpires DateTime?
+    // Two-factor authentication with time-based one-time passwords (TOTP).
+    // totpPendingSecret holds a secret during setup until the user confirms a
+    // code from their authenticator app; it is then moved to totpSecret.
+    totpEnabled        Boolean   @default(false)
+    totpSecret         String?
+    totpPendingSecret  String?
+    totpLastUsedStep   Int? // last accepted 30s time step, blocks code reuse
+    totpFailedAttempts Int       @default(0)
+    totpLockedUntil    DateTime?
 
     firstName String @default("")
     lastName  String @default("")

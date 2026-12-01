@@ -45,6 +45,16 @@ const handleLogout = async () => {
             />
           </UTooltip>
 
+          <UTooltip v-if="loggedIn" text="View your profile" placement="top">
+            <UButton
+              to="/profile"
+              variant="ghost"
+              size="lg"
+              icon="material-symbols:account-circle"
+              class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
+            />
+          </UTooltip>
+
           <UTooltip v-if="loggedIn" text="Log out of your Kato account">
             <UPopover v-model:open="isLogoutConfirmOpen" mode="click">
               <UButton

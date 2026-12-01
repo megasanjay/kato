@@ -1,6 +1,5 @@
-// Auth endpoint that registers a user and prepares optional email verification state.
+// Auth endpoint that registers a new user account.
 import { z } from "zod";
-import { hash } from "bcrypt";
 
 const signupSchema = z.object({
   username: z.string(),
@@ -40,7 +39,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Create a new user
-  const hashedPassword = await hash(body.data.password, 10);
+  const hashedPassword = await hashUserPassword(body.data.password);
 
   const newUser = await prisma.user.create({
     data: {

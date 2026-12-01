@@ -1,5 +1,9 @@
-<script setup>
-// Protected profile page that displays the authenticated user's account details.
+<script setup lang="ts">
+// Protected profile page: edit your name, change your password and set up
+// authenticator-app (TOTP) two-factor authentication.
+import { z } from "zod";
+import type { FormSubmitEvent } from "#ui/types";
+
 definePageMeta({
   middleware: ["auth"],
 });
@@ -8,146 +12,567 @@ useSeoMeta({
   title: "Profile",
 });
 
-const { data: userData } = await useFetch("/api/user");
+const toast = useToast();
+const { fetch: refreshSession } = useUserSession();
+
+const { data: userData, refresh: refreshUser } = await useFetch("/api/user");
+
+function showError(
+  title: string,
+  error: { data?: { statusMessage?: string } },
+) {
+  toast.add({
+    title,
+    color: "error",
+    description: error.data?.statusMessage,
+    icon: "material-symbols:error",
+  });
+}
+
+const initials = computed(() => {
+  const first = userData.value?.firstName?.charAt(0) ?? "";
+  const last = userData.value?.lastName?.charAt(0) ?? "";
+
+  return (first + last).toUpperCase() || "?";
+});
+
+const avatarFailed = ref(false);
+
+// Seeded with the user's id (not their username) so the avatar stays stable
+// without sending anything personal to DiceBear.
+const avatarUrl = computed(() =>
+  userData.value?.id
+    ? `https://api.dicebear.com/11.x/moods/svg?seed=${encodeURIComponent(userData.value.id)}&animation=true`
+    : undefined,
+);
+
+/* ---------------------------------------------------------------- Name -- */
+
+const nameSchema = z.object({
+  firstName: z.string().trim().min(1, "First name is required").max(100),
+  lastName: z.string().trim().max(100),
+});
+
+type NameSchema = z.output<typeof nameSchema>;
+
+const nameState = reactive({
+  firstName: userData.value?.firstName ?? "",
+  lastName: userData.value?.lastName ?? "",
+});
+
+const savingName = ref(false);
+
+const nameChanged = computed(
+  () =>
+    nameState.firstName.trim() !== (userData.value?.firstName ?? "") ||
+    nameState.lastName.trim() !== (userData.value?.lastName ?? ""),
+);
+
+async function saveName(event: FormSubmitEvent<NameSchema>) {
+  savingName.value = true;
+
+  await $fetch("/api/user", { method: "PATCH", body: event.data })
+    .then(async () => {
+      await Promise.all([refreshUser(), refreshSession()]);
+
+      toast.add({
+        title: "Profile updated",
+        icon: "material-symbols:check-circle-outline",
+      });
+    })
+    .catch((error) => showError("Couldn't update profile", error))
+    .finally(() => {
+      savingName.value = false;
+    });
+}
+
+/* ------------------------------------------------------- 2FA setup ----- */
+
+const setupOpen = ref(false);
+const setupLoading = ref(false);
+const setupData = ref<{ qrCode: string; secret: string } | null>(null);
+const setupCode = ref("");
+
+async function startSetup() {
+  setupCode.value = "";
+  setupData.value = null;
+  setupOpen.value = true;
+  setupLoading.value = true;
+
+  await $fetch("/api/user/otp/setup", { method: "POST" })
+    .then((data) => {
+      setupData.value = data;
+    })
+    .catch((error) => {
+      setupOpen.value = false;
+      showError("Couldn't start setup", error);
+    })
+    .finally(() => {
+      setupLoading.value = false;
+    });
+}
+
+async function confirmSetup() {
+  if (setupCode.value.length !== 6) {
+    return;
+  }
+
+  setupLoading.value = true;
+
+  await $fetch("/api/user/otp/verify", {
+    method: "POST",
+    body: { code: setupCode.value },
+  })
+    .then(async () => {
+      setupOpen.value = false;
+      await refreshUser();
+
+      toast.add({
+        title: "Two-factor authentication enabled",
+        description:
+          "You'll be asked for a code when you change or reset your password.",
+        icon: "material-symbols:check-circle-outline",
+      });
+    })
+    .catch((error) => {
+      setupCode.value = "";
+      showError("Code not accepted", error);
+    })
+    .finally(() => {
+      setupLoading.value = false;
+    });
+}
+
+const secretCopied = ref(false);
+
+async function copySecret() {
+  if (!setupData.value) {
+    return;
+  }
+
+  await navigator.clipboard.writeText(setupData.value.secret);
+  secretCopied.value = true;
+  setTimeout(() => (secretCopied.value = false), 2000);
+}
+
+/* ----------------------------------------------------- 2FA disable ----- */
+
+const disableOpen = ref(false);
+const disableLoading = ref(false);
+const disableState = reactive({ password: "", code: "" });
+
+function openDisable() {
+  disableState.password = "";
+  disableState.code = "";
+  disableOpen.value = true;
+}
+
+async function confirmDisable() {
+  disableLoading.value = true;
+
+  await $fetch("/api/user/otp/disable", {
+    method: "POST",
+    body: { ...disableState },
+  })
+    .then(async () => {
+      disableOpen.value = false;
+      await refreshUser();
+
+      toast.add({
+        title: "Two-factor authentication disabled",
+        icon: "material-symbols:check-circle-outline",
+      });
+    })
+    .catch((error) => {
+      disableState.code = "";
+      showError("Couldn't disable two-factor auth", error);
+    })
+    .finally(() => {
+      disableLoading.value = false;
+    });
+}
+
+/* -------------------------------------------------- Change password ---- */
+
+const passwordOpen = ref(false);
+const passwordLoading = ref(false);
+
+const passwordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: z.string().min(8, "Must be at least 8 characters"),
+    confirmPassword: z.string(),
+    code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
+  });
+
+const passwordState = reactive({
+  currentPassword: "",
+  newPassword: "",
+  confirmPassword: "",
+  code: "",
+});
+
+function openChangePassword() {
+  passwordState.currentPassword = "";
+  passwordState.newPassword = "";
+  passwordState.confirmPassword = "";
+  passwordState.code = "";
+  passwordOpen.value = true;
+}
+
+async function changePassword() {
+  passwordLoading.value = true;
+
+  await $fetch("/api/user/password", {
+    method: "POST",
+    body: {
+      currentPassword: passwordState.currentPassword,
+      newPassword: passwordState.newPassword,
+      code: passwordState.code,
+    },
+  })
+    .then(() => {
+      passwordOpen.value = false;
+
+      toast.add({
+        title: "Password changed",
+        icon: "material-symbols:check-circle-outline",
+      });
+    })
+    .catch((error) => {
+      passwordState.code = "";
+      showError("Couldn't change password", error);
+    })
+    .finally(() => {
+      passwordLoading.value = false;
+    });
+}
 </script>
 
 <template>
   <div class="bg-muted/90 h-full overflow-y-auto backdrop-blur-md">
     <UContainer class="max-w-3xl py-10 sm:py-14">
+      <UButton
+        icon="i-heroicons-arrow-left-20-solid"
+        label="Home"
+        to="/"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="mb-4 -ml-2"
+      />
+
       <div class="space-y-6">
-        <!-- Profile Card -->
+        <!-- Header -->
+        <div
+          class="bg-default ring-default flex items-stretch overflow-hidden rounded-2xl shadow-sm ring"
+        >
+          <!-- Avatar fills the card's full height, flush with its left edge. -->
+          <div
+            class="bg-elevated flex aspect-square shrink-0 items-center justify-center self-stretch"
+          >
+            <img
+              v-if="avatarUrl && !avatarFailed"
+              :src="avatarUrl"
+              alt="Your avatar"
+              class="size-full object-cover"
+              @error="avatarFailed = true"
+            />
+
+            <span v-else class="text-highlighted text-3xl font-semibold">
+              {{ initials }}
+            </span>
+          </div>
+
+          <div class="flex min-w-0 flex-col justify-center p-6 sm:p-8">
+            <h1
+              class="text-highlighted truncate text-2xl font-semibold tracking-tight"
+            >
+              {{ userData?.firstName }} {{ userData?.lastName }}
+            </h1>
+
+            <p class="text-muted truncate">@{{ userData?.username }}</p>
+
+            <p v-if="userData?.createdAt" class="text-dimmed mt-1 text-xs">
+              Member since
+              {{ new Date(userData.createdAt).toLocaleDateString() }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Name -->
         <div
           class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
         >
-          <div class="flex flex-col items-center space-y-4">
-            <UAvatar
-              :text="
-                userData?.givenName?.charAt(0)?.toUpperCase() ||
-                userData?.familyName?.charAt(0)?.toUpperCase() ||
-                '?'
-              "
-              size="3xl"
-              class="bg-inverted text-inverted"
-            />
+          <h2 class="text-highlighted text-lg font-semibold">Your name</h2>
 
-            <div class="text-center">
-              <h1
-                class="text-highlighted text-2xl font-semibold tracking-tight"
-              >
-                {{ userData?.givenName }} {{ userData?.familyName }}
-              </h1>
+          <p class="text-muted mt-1 text-sm">
+            How you appear in Kato. Your username can't be changed.
+          </p>
 
-              <p class="text-muted mt-0.5">
-                {{ userData?.emailAddress }}
-              </p>
+          <UForm
+            :schema="nameSchema"
+            :state="nameState"
+            class="mt-6 space-y-5"
+            @submit="saveName"
+          >
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <UFormField label="First name" name="firstName" required>
+                <UInput v-model="nameState.firstName" class="w-full" />
+              </UFormField>
 
-              <div class="mt-2">
-                <UBadge
-                  :color="userData?.emailVerified ? 'success' : 'error'"
-                  variant="subtle"
-                  :label="userData?.emailVerified ? 'Verified' : 'Not Verified'"
-                />
+              <UFormField label="Last name" name="lastName">
+                <UInput v-model="nameState.lastName" class="w-full" />
+              </UFormField>
+            </div>
+
+            <div class="flex justify-end">
+              <UButton
+                type="submit"
+                label="Save"
+                :loading="savingName"
+                :disabled="!nameChanged"
+              />
+            </div>
+          </UForm>
+        </div>
+
+        <!-- Security -->
+        <div
+          class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
+        >
+          <h2 class="text-highlighted text-lg font-semibold">Security</h2>
+
+          <div class="divide-default mt-4 divide-y">
+            <!-- Two-factor -->
+            <div
+              class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <div class="flex items-center gap-2">
+                  <p class="text-highlighted font-medium">
+                    Two-factor authentication
+                  </p>
+
+                  <UBadge
+                    :color="userData?.totpEnabled ? 'success' : 'neutral'"
+                    variant="subtle"
+                    :label="userData?.totpEnabled ? 'On' : 'Off'"
+                  />
+                </div>
+
+                <p class="text-muted mt-1 text-sm">
+                  Use codes from an authenticator app to confirm password
+                  changes. It's the only way to reset a forgotten password.
+                </p>
               </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Account Information -->
-        <div
-          class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
-        >
-          <h2 class="text-highlighted mb-6 text-lg font-semibold">
-            Account Information
-          </h2>
+              <UButton
+                v-if="userData?.totpEnabled"
+                label="Turn off"
+                color="error"
+                variant="soft"
+                class="shrink-0"
+                @click="openDisable"
+              />
 
-          <div class="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
-            <div>
-              <label
-                class="text-muted block text-xs font-medium tracking-wide uppercase"
-              >
-                First Name
-              </label>
-
-              <p class="text-highlighted mt-1">
-                {{ userData?.givenName }}
-              </p>
+              <UButton
+                v-else
+                label="Set up"
+                icon="material-symbols:qr-code-scanner"
+                class="shrink-0"
+                @click="startSetup"
+              />
             </div>
 
-            <div>
-              <label
-                class="text-muted block text-xs font-medium tracking-wide uppercase"
-              >
-                Last Name
-              </label>
+            <!-- Password -->
+            <div
+              class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <p class="text-highlighted font-medium">Password</p>
 
-              <p class="text-highlighted mt-1">
-                {{ userData?.familyName }}
-              </p>
+                <p class="text-muted mt-1 text-sm">
+                  <template v-if="userData?.totpEnabled">
+                    Requires your current password and an authentication code.
+                  </template>
+
+                  <template v-else>
+                    Set up two-factor authentication to change your password.
+                  </template>
+                </p>
+              </div>
+
+              <UButton
+                label="Change password"
+                icon="i-heroicons-key"
+                color="neutral"
+                variant="outline"
+                class="shrink-0"
+                :disabled="!userData?.totpEnabled"
+                @click="openChangePassword"
+              />
             </div>
-
-            <div>
-              <label
-                class="text-muted block text-xs font-medium tracking-wide uppercase"
-              >
-                Email
-              </label>
-
-              <p class="text-highlighted mt-1">
-                {{ userData?.emailAddress }}
-              </p>
-            </div>
-
-            <div>
-              <label
-                class="text-muted block text-xs font-medium tracking-wide uppercase"
-              >
-                Account Created
-              </label>
-
-              <p class="text-highlighted mt-1">
-                {{ new Date(userData?.created).toLocaleDateString() }}
-              </p>
-            </div>
-
-            <div>
-              <label
-                class="text-muted block text-xs font-medium tracking-wide uppercase"
-              >
-                Last Updated
-              </label>
-
-              <p class="text-highlighted mt-1">
-                {{ new Date(userData?.updated).toLocaleDateString() }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Actions -->
-        <div
-          class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
-        >
-          <h2 class="text-highlighted mb-4 text-lg font-semibold">
-            Account Actions
-          </h2>
-
-          <div class="flex flex-wrap gap-3">
-            <UButton
-              color="neutral"
-              variant="solid"
-              label="Change Password"
-              icon="i-heroicons-key"
-            />
-
-            <UButton
-              color="error"
-              variant="soft"
-              label="Delete Account"
-              icon="i-heroicons-trash"
-            />
           </div>
         </div>
       </div>
     </UContainer>
+
+    <!-- Two-factor setup -->
+    <UModal
+      v-model:open="setupOpen"
+      title="Set up two-factor authentication"
+      description="Scan the QR code with an authenticator app, then enter the code it shows."
+    >
+      <template #body>
+        <div v-if="!setupData" class="flex h-64 items-center justify-center">
+          <UIcon name="svg-spinners:ring-resize" class="text-muted size-6" />
+        </div>
+
+        <div v-else class="space-y-6">
+          <div class="flex flex-col items-center gap-4">
+            <!-- White backing keeps the QR code scannable in dark mode. -->
+            <div class="rounded-xl bg-white p-3">
+              <img
+                :src="setupData.qrCode"
+                alt="QR code for your authenticator app"
+                class="size-48"
+              />
+            </div>
+
+            <div class="w-full text-center">
+              <p class="text-muted text-xs">Can't scan? Enter this key:</p>
+
+              <button
+                type="button"
+                class="text-highlighted hover:bg-elevated mt-1 inline-flex max-w-full items-center gap-2 rounded-md px-2 py-1 font-mono text-sm break-all"
+                @click="copySecret"
+              >
+                {{ setupData.secret }}
+                <UIcon
+                  :name="
+                    secretCopied
+                      ? 'material-symbols:check'
+                      : 'material-symbols:content-copy-outline'
+                  "
+                  class="size-4 shrink-0"
+                />
+              </button>
+            </div>
+          </div>
+
+          <form class="space-y-4" @submit.prevent="confirmSetup">
+            <div class="flex flex-col items-center gap-2">
+              <p class="text-highlighted text-sm font-medium">
+                Enter the 6-digit code from your app
+              </p>
+
+              <AuthOtpInput
+                v-model="setupCode"
+                :disabled="setupLoading"
+                @complete="confirmSetup"
+              />
+            </div>
+
+            <UButton
+              type="submit"
+              label="Verify and turn on"
+              class="flex w-full justify-center"
+              :loading="setupLoading"
+              :disabled="setupCode.length !== 6"
+            />
+          </form>
+        </div>
+      </template>
+    </UModal>
+
+    <!-- Two-factor disable -->
+    <UModal
+      v-model:open="disableOpen"
+      title="Turn off two-factor authentication"
+      description="Without it you won't be able to reset a forgotten password."
+    >
+      <template #body>
+        <form class="space-y-5" @submit.prevent="confirmDisable">
+          <UFormField label="Password" name="password">
+            <UInput
+              v-model="disableState.password"
+              type="password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="Authentication code" name="code">
+            <AuthOtpInput
+              v-model="disableState.code"
+              :disabled="disableLoading"
+            />
+          </UFormField>
+
+          <UButton
+            type="submit"
+            label="Turn off"
+            color="error"
+            class="flex w-full justify-center"
+            :loading="disableLoading"
+            :disabled="!disableState.password || disableState.code.length !== 6"
+          />
+        </form>
+      </template>
+    </UModal>
+
+    <!-- Change password -->
+    <UModal v-model:open="passwordOpen" title="Change password">
+      <template #body>
+        <UForm
+          :schema="passwordSchema"
+          :state="passwordState"
+          class="space-y-5"
+          @submit="changePassword"
+        >
+          <UFormField label="Current password" name="currentPassword">
+            <UInput
+              v-model="passwordState.currentPassword"
+              type="password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="New password" name="newPassword">
+            <UInput
+              v-model="passwordState.newPassword"
+              type="password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="Confirm new password" name="confirmPassword">
+            <UInput
+              v-model="passwordState.confirmPassword"
+              type="password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="Authentication code" name="code">
+            <AuthOtpInput
+              v-model="passwordState.code"
+              :disabled="passwordLoading"
+            />
+          </UFormField>
+
+          <UButton
+            type="submit"
+            label="Change password"
+            class="flex w-full justify-center"
+            :loading="passwordLoading"
+          />
+        </UForm>
+      </template>
+    </UModal>
   </div>
 </template>

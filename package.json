@@ -29,7 +29,7 @@
   "dependencies": {
     "@paralleldrive/cuid2": "3.3.0",
     "@vueuse/core": "15.1.0",
-    "bcrypt": "6.0.0",
+    "argon2": "0.44.0",
     "blurhash": "2.0.5",
     "date-fns": "4.4.0",
     "dayjs": "1.11.23",
@@ -37,6 +37,7 @@
     "kysely-postgres-js": "5.1.0",
     "marked": "18.3.0",
     "prisma-kysely": "3.2.2",
+    "qrcode": "1.5.4",
     "rss-parser": "3.13.0",
     "sanitize-html": "2.18.2"
   },
@@ -48,7 +49,7 @@
     "@prisma/client": "7.10.1",
     "@stylistic/eslint-plugin": "6.0.1",
     "@tailwindcss/typography": "0.5.20",
-    "@types/bcrypt": "6.0.0",
+    "@types/qrcode": "1.5.5",
     "@types/sanitize-html": "2.16.2",
     "@typescript-eslint/parser": "8.74.0",
     "dayjs-nuxt": "2.1.11",

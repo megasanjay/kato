@@ -15,16 +15,7 @@ export default defineNuxtConfig({
       password: process.env.NUXT_APP_SECRET || "",
       maxAge: 60 * 60 * 24 * 30, // 1 month
     },
-    emailVerificationDomain: process.env.EMAIL_VERIFICATION_DOMAIN || "",
-    mailFrom: process.env.MAIL_FROM || "noreply@example.com",
-    mailHost: process.env.MAIL_HOST || "smtp.example.com",
-    mailPass: process.env.MAIL_PASS || "password",
-    mailPort: process.env.MAIL_PORT || "587",
-    mailUser: process.env.MAIL_USER || "user",
     public: {
-      ENABLE_EMAIL_VERIFICATION: process.env.ENABLE_EMAIL_VERIFICATION
-        ? process.env.ENABLE_EMAIL_VERIFICATION === "true"
-        : false,
       limits: {
         itemLimit: 100,
         itemWarnThreshold: 90,

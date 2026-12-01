@@ -6,8 +6,43 @@ useSeoMeta({
 
 const mounted = ref(false);
 
+const toast = useToast();
+const { loggedIn } = useUserSession();
+
+// Nudge logged-in users without two-factor auth on every homepage visit.
+async function remindAboutTwoFactor() {
+  if (!loggedIn.value) {
+    return;
+  }
+
+  const user = await $fetch("/api/user").catch(() => null);
+
+  if (!user || user.totpEnabled) {
+    return;
+  }
+
+  toast.add({
+    id: "two-factor-reminder",
+    title: "Two-factor authentication is off",
+    description:
+      "Set it up from your profile. Without it you can't reset a forgotten password.",
+    icon: "material-symbols:shield-lock-outline",
+    color: "warning",
+    duration: 10000,
+    actions: [
+      {
+        label: "Set up",
+        color: "neutral",
+        variant: "outline",
+        to: "/profile",
+      },
+    ],
+  });
+}
+
 onMounted(() => {
   mounted.value = true;
+  remindAboutTwoFactor();
 });
 
 onBeforeUnmount(() => {
