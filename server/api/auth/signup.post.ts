@@ -45,7 +45,8 @@ export default defineEventHandler(async (event) => {
     data: {
       username: body.data.username,
       firstName: body.data.firstName,
-      lastName: body.data.lastName,
+
+      lastName: body.data.lastName ?? "",
       password: hashedPassword,
     },
   });

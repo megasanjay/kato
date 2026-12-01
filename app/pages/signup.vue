@@ -170,8 +170,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <NuxtLink
             to="/terms"
             class="text-default font-medium underline-offset-4 hover:underline"
+            >Terms of Service</NuxtLink
           >
-            Terms of Service</NuxtLink
+          and acknowledge our
+          <NuxtLink
+            to="/privacy"
+            class="text-default font-medium underline-offset-4 hover:underline"
+            >Privacy Policy</NuxtLink
           >.
         </p>
       </template>

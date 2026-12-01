@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Protected profile page: edit your name, change your password and set up
-// authenticator-app (TOTP) two-factor authentication.
+// Protected profile page: edit your name, change your password, set up
+// authenticator-app (TOTP) two-factor authentication and delete the account.
 import { z } from "zod";
 import type { FormSubmitEvent } from "#ui/types";
 
@@ -251,6 +251,60 @@ async function changePassword() {
       passwordLoading.value = false;
     });
 }
+
+/* --------------------------------------------------- Delete account ---- */
+
+const deleteOpen = ref(false);
+const deleteLoading = ref(false);
+const deleteState = reactive({ password: "", code: "" });
+
+const canDelete = computed(
+  () =>
+    !!deleteState.password &&
+    (!userData.value?.totpEnabled || deleteState.code.length === 6),
+);
+
+function openDelete() {
+  deleteState.password = "";
+  deleteState.code = "";
+  deleteOpen.value = true;
+}
+
+async function confirmDelete() {
+  if (!canDelete.value) {
+    return;
+  }
+
+  deleteLoading.value = true;
+
+  await $fetch("/api/user", {
+    method: "DELETE",
+    body: {
+      password: deleteState.password,
+      code: userData.value?.totpEnabled ? deleteState.code : undefined,
+    },
+  })
+    .then(async () => {
+      deleteOpen.value = false;
+      // The server already cleared the session cookie; sync the client state.
+      await refreshSession();
+
+      toast.add({
+        title: "Account deleted",
+        description: "Your account and everything in it have been removed.",
+        icon: "material-symbols:check-circle-outline",
+      });
+
+      await navigateTo("/");
+    })
+    .catch((error) => {
+      deleteState.code = "";
+      showError("Couldn't delete account", error);
+    })
+    .finally(() => {
+      deleteLoading.value = false;
+    });
+}
 </script>
 
 <template>
@@ -419,6 +473,35 @@ async function changePassword() {
             </div>
           </div>
         </div>
+
+        <!-- Delete account -->
+        <div
+          class="bg-default ring-error/30 rounded-2xl p-6 shadow-sm ring sm:p-8"
+        >
+          <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <h2 class="text-highlighted text-lg font-semibold">
+                Delete account
+              </h2>
+
+              <p class="text-muted mt-1 text-sm">
+                Permanently delete your account and everything in it. This
+                can't be undone.
+              </p>
+            </div>
+
+            <UButton
+              label="Delete account"
+              icon="material-symbols:delete-outline"
+              color="error"
+              variant="soft"
+              class="shrink-0"
+              @click="openDelete"
+            />
+          </div>
+        </div>
       </div>
     </UContainer>
 
@@ -572,6 +655,46 @@ async function changePassword() {
             :loading="passwordLoading"
           />
         </UForm>
+      </template>
+    </UModal>
+
+    <!-- Delete account -->
+    <UModal
+      v-model:open="deleteOpen"
+      title="Delete your account?"
+      description="Your todos, notes, habits, countdowns, RSS subscriptions and settings will be permanently deleted. This can't be undone."
+    >
+      <template #body>
+        <form class="space-y-5" @submit.prevent="confirmDelete">
+          <UFormField label="Password" name="password">
+            <UInput
+              v-model="deleteState.password"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField
+            v-if="userData?.totpEnabled"
+            label="Authentication code"
+            name="code"
+          >
+            <AuthOtpInput
+              v-model="deleteState.code"
+              :disabled="deleteLoading"
+            />
+          </UFormField>
+
+          <UButton
+            type="submit"
+            label="Delete my account"
+            color="error"
+            class="flex w-full justify-center"
+            :loading="deleteLoading"
+            :disabled="!canDelete"
+          />
+        </form>
       </template>
     </UModal>
   </div>

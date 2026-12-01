@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Public Terms of Service page linked from the login and signup flows.
+import type { LegalSection } from "~/utils/legal";
+
 useSeoMeta({
   title: "Terms of Service",
   description: "The terms that apply when you use Kato.",
@@ -7,11 +9,16 @@ useSeoMeta({
 
 const lastUpdated = "November 30, 2026";
 
-const sections = [
+const sections: LegalSection[] = [
   {
     title: "1. Acceptance of these terms",
     body: [
       "By creating an account or using Kato, you agree to these Terms of Service. If you do not agree, please do not use the service.",
+      [
+        "Our ",
+        { label: "Privacy Policy", to: "/privacy" },
+        " explains what information Kato collects and how it is used.",
+      ],
     ],
   },
   {
@@ -35,6 +42,11 @@ const sections = [
     body: [
       "You keep ownership of the content you add to Kato, such as notes, todos, habits and the days you complete them, countdowns and RSS feed subscriptions.",
       "You give us permission to store, process and display that content only as needed to run the service for you.",
+      [
+        "We don't sell your content or use it for advertising. See the ",
+        { label: "Privacy Policy", to: "/privacy" },
+        " for details.",
+      ],
     ],
   },
   {
@@ -65,9 +77,14 @@ const sections = [
     ],
   },
   {
-    title: "9. Termination",
+    title: "9. Deleting your account and termination",
     body: [
-      "You can stop using Kato at any time. We may suspend or close accounts that violate these terms.",
+      [
+        "You can stop using Kato at any time, and you can delete your account from your ",
+        { label: "profile", to: "/profile" },
+        ". Deleting your account permanently removes it and all of your content right away. It cannot be undone, and deleted content cannot be recovered. Copies may remain in our database backups for up to 30 days until those backups expire.",
+      ],
+      "We may suspend or close accounts that violate these terms.",
     ],
   },
   {
@@ -86,45 +103,9 @@ const sections = [
 </script>
 
 <template>
-  <div class="bg-muted/90 h-full overflow-y-auto backdrop-blur-md">
-    <UContainer class="max-w-3xl py-10 sm:py-14">
-      <div
-        class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-10"
-      >
-        <UButton
-          icon="i-heroicons-arrow-left-20-solid"
-          label="Home"
-          to="/"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          class="mb-6 -ml-2"
-        />
-
-        <h1
-          class="text-highlighted font-display text-3xl font-semibold tracking-tight"
-        >
-          Terms of Service
-        </h1>
-
-        <p class="text-muted mt-2 text-sm">Last updated {{ lastUpdated }}</p>
-
-        <div class="mt-10 space-y-8">
-          <section v-for="section in sections" :key="section.title">
-            <h2 class="text-highlighted text-lg font-semibold">
-              {{ section.title }}
-            </h2>
-
-            <p
-              v-for="(paragraph, index) in section.body"
-              :key="index"
-              class="text-default mt-3 leading-relaxed"
-            >
-              {{ paragraph }}
-            </p>
-          </section>
-        </div>
-      </div>
-    </UContainer>
-  </div>
+  <LegalPage
+    title="Terms of Service"
+    :last-updated="lastUpdated"
+    :sections="sections"
+  />
 </template>
