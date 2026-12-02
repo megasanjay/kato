@@ -32,6 +32,7 @@
     "@vueuse/core": "15.1.0",
     "argon2": "0.44.0",
     "blurhash": "2.0.5",
+    "chrono-node": "2.10.3",
     "date-fns": "4.4.0",
     "dayjs": "1.11.23",
     "img-auto-parallax": "0.1.2",
