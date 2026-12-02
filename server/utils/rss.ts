@@ -240,15 +240,54 @@ export const normalizeFeedUrl = (raw: string): string => {
   return `${parsed.protocol}//${parsed.host}${path}`.toLowerCase();
 };
 
+// Named entities feeds commonly use. Numeric ones (&#8217; &#x2019;) are
+// decoded generically in decodeEntities.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+  bull: "•",
+  middot: "·",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  deg: "°",
+  times: "×",
+  eacute: "é",
+};
+
+/**
+ * Decodes HTML entities in one pass, so "&amp;lt;" becomes "&lt;" rather than
+ * "<". Feeds often put entities inside CDATA, where the XML parser leaves them
+ * as-is. Unknown or invalid entities are kept as written.
+ */
+const decodeEntities = (text: string): string =>
+  text.replace(/&(#\d+|#x[\da-f]+|[a-z]+\d*);/gi, (match, entity: string) => {
+    if (entity[0] === "#") {
+      const isHex = entity[1] === "x" || entity[1] === "X";
+      const code = Number.parseInt(entity.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+
+      return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+        ? String.fromCodePoint(code)
+        : match;
+    }
+
+    // Named entities are case-sensitive (&Eacute; is not &eacute;).
+    return NAMED_ENTITIES[entity] ?? match;
+  });
+
 const stripHtml = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, String.fromCharCode(34))
-    .replace(/&#039;/g, "'")
-    .replace(/&nbsp;/g, " ")
+  decodeEntities(html.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 
