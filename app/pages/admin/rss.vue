@@ -53,7 +53,12 @@ watchEffect(() => {
   }
 });
 
-const { data, error, status } = await useFetch<AdminRssResponse>(
+const {
+  data,
+  error,
+  status,
+  refresh: reload,
+} = await useFetch<AdminRssResponse>(
   "/api/admin/rss",
   {
     method: "GET",
@@ -76,6 +81,8 @@ const search = ref("");
 const filter = ref<FeedFilter>("all");
 const selectedId = ref<string | null>(null);
 const togglingId = ref<string | null>(null);
+// "all" while refreshing every feed, or the id of the one feed being refreshed.
+const refreshingId = ref<string | null>(null);
 
 const feeds = computed(() => data.value?.feeds ?? []);
 const limits = computed(() => data.value?.limits);
@@ -199,6 +206,57 @@ const currentDetail = computed(() =>
   detail.value?.id === selectedId.value ? detail.value : null,
 );
 
+const refreshFeeds = async (feed?: AdminRssFeed) => {
+  if (refreshingId.value) {
+    return;
+  }
+
+  refreshingId.value = feed?.id ?? "all";
+
+  try {
+    const result = await $fetch<{
+      total: number;
+      refreshed: number;
+      failed: number;
+    }>("/api/admin/rss/refresh", {
+      method: "POST",
+      body: { feedId: feed?.id },
+    });
+
+    await reload();
+
+    if (feed?.id === selectedId.value) {
+      await loadDetail();
+    }
+
+    const skipped = result.total - result.refreshed - result.failed;
+
+    toast.add({
+      title: result.failed ? "Refresh finished with errors" : "Feeds refreshed",
+      description: feed
+        ? result.failed
+          ? `${feedName(feed)} could not be fetched. Check the server logs.`
+          : `${feedName(feed)} was refreshed.`
+        : `${result.refreshed} refreshed, ${result.failed} failed${skipped ? `, ${skipped} already in progress` : ""}.`,
+      color: result.failed ? "warning" : "success",
+      icon: result.failed
+        ? "material-symbols:warning"
+        : "material-symbols:check-circle",
+    });
+  } catch (cause) {
+    console.error("Failed to refresh RSS feeds:", cause);
+
+    toast.add({
+      title: "Failed to refresh",
+      description: "Could not refresh feeds. Please try again.",
+      color: "error",
+      icon: "material-symbols:error",
+    });
+  } finally {
+    refreshingId.value = null;
+  }
+};
+
 const toggleBypassCache = async (feed: AdminRssFeed) => {
   if (togglingId.value) {
     return;
@@ -241,20 +299,36 @@ const toggleBypassCache = async (feed: AdminRssFeed) => {
 <template>
   <div class="w-full space-y-8">
     <!-- Header -->
-    <div class="space-y-1">
-      <h1
-        class="text-highlighted font-display text-3xl font-semibold tracking-tight"
-      >
-        RSS
-      </h1>
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+    >
+      <div class="space-y-1">
+        <h1
+          class="text-highlighted font-display text-3xl font-semibold tracking-tight"
+        >
+          RSS
+        </h1>
 
-      <p class="text-muted text-sm">
-        Health of every subscribed feed across all users.
-        <template v-if="limits">
-          Feeds go stale after {{ limits.staleHours }}h and keep the newest
-          {{ limits.itemsPerFeed }} items.
-        </template>
-      </p>
+        <p class="text-muted text-sm">
+          Health of every subscribed feed across all users.
+          <template v-if="limits">
+            Feeds go stale after {{ limits.staleHours }}h and keep the newest
+            {{ limits.itemsPerFeed }} items.
+          </template>
+        </p>
+      </div>
+
+      <UButton
+        v-if="feeds.length"
+        label="Refresh all"
+        icon="i-lucide-refresh-cw"
+        color="neutral"
+        variant="subtle"
+        class="shrink-0"
+        :loading="refreshingId === 'all'"
+        :disabled="!!refreshingId"
+        @click="refreshFeeds()"
+      />
     </div>
 
     <div
@@ -627,6 +701,17 @@ const toggleBypassCache = async (feed: AdminRssFeed) => {
                 @update:model-value="toggleBypassCache(selectedFeed)"
               />
             </div>
+
+            <UButton
+              label="Refresh now"
+              icon="i-lucide-refresh-cw"
+              color="neutral"
+              variant="subtle"
+              block
+              :loading="refreshingId === selectedFeed.id"
+              :disabled="!!refreshingId"
+              @click="refreshFeeds(selectedFeed)"
+            />
           </section>
 
           <!-- Recent items -->

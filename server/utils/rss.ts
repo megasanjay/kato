@@ -231,6 +231,135 @@ const sanitizeLink = (raw: string): string => {
   }
 };
 
+const parser = new Parser();
+
+export const normalizeFeedUrl = (raw: string): string => {
+  const parsed = new URL(raw.trim());
+  const path = parsed.pathname.replace(/\/$/, "");
+
+  return `${parsed.protocol}//${parsed.host}${path}`.toLowerCase();
+};
+
+const stripHtml = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, String.fromCharCode(34))
+    .replace(/&#039;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const parseDate = (raw: unknown): Date => {
+  if (!raw) return new Date();
+  const d = new Date(String(raw).trim());
+
+  return isNaN(d.getTime()) ? new Date() : d;
+};
+
+const asText = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
+
+const getObjectHref = (value: unknown): string => {
+  if (!value || typeof value !== "object") return "";
+
+  const record = value as Record<string, unknown>;
+  const direct = asText(record.href) || asText(record["@_href"]);
+
+  if (direct.length > 0) return direct;
+
+  const attrs = record.$ as Record<string, unknown> | undefined;
+
+  return asText(attrs?.href);
+};
+
+const getObjectValue = (value: unknown): string => {
+  if (!value || typeof value !== "object") return "";
+
+  const record = value as Record<string, unknown>;
+
+  return asText(record["#text"]) || asText(record._) || asText(record.value);
+};
+
+const extractLink = (item: Parser.Item): string => {
+  const direct = asText(item.link);
+
+  if (direct.length > 0) return direct;
+
+  const record = item as Record<string, unknown>;
+
+  const fromLinkObject = getObjectHref(record.link);
+
+  if (fromLinkObject.length > 0) return fromLinkObject;
+
+  const atomLink = record["atom:link"];
+
+  if (Array.isArray(atomLink)) {
+    const alternate = atomLink.find((entry) => {
+      const obj = entry as Record<string, unknown>;
+      const rel =
+        asText(obj.rel) ||
+        asText((obj.$ as Record<string, unknown> | undefined)?.rel);
+
+      return rel.length === 0 || rel === "alternate";
+    });
+
+    const fromAlternate = getObjectHref(alternate);
+
+    if (fromAlternate.length > 0) return fromAlternate;
+
+    const fromFirst = getObjectHref(atomLink[0]);
+
+    if (fromFirst.length > 0) return fromFirst;
+  } else {
+    const fromAtom = getObjectHref(atomLink);
+
+    if (fromAtom.length > 0) return fromAtom;
+  }
+
+  const { enclosure } = record;
+
+  if (Array.isArray(enclosure)) {
+    const fromEnclosureArray = enclosure
+      .map((entry) => {
+        const obj = entry as Record<string, unknown>;
+
+        return (
+          asText(obj.url) ||
+          asText((obj.$ as Record<string, unknown> | undefined)?.url)
+        );
+      })
+      .find((url) => url.length > 0);
+
+    if (fromEnclosureArray) return fromEnclosureArray;
+  } else if (enclosure && typeof enclosure === "object") {
+    const obj = enclosure as Record<string, unknown>;
+    const fromEnclosure =
+      asText(obj.url) ||
+      asText((obj.$ as Record<string, unknown> | undefined)?.url);
+
+    if (fromEnclosure.length > 0) return fromEnclosure;
+  }
+
+  return (
+    asText(record.id) ||
+    getObjectValue(record.id) ||
+    asText(record.guid) ||
+    getObjectValue(record.guid)
+  );
+};
+
+/** Identifies an item across refreshes: by link, or title + date when there is none. */
+const itemKey = (item: { link: string; title: string; pubDate: Date }) => {
+  const link = item.link.trim();
+
+  return link.length > 0
+    ? `link:${link}`
+    : `title:${item.title}|date:${item.pubDate.toISOString()}`;
+};
+
 /** Downloads and parses a feed. Throws a FeedFetchError if either step fails. */
 export const fetchFeed = async (
   url: string,
