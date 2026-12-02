@@ -72,7 +72,30 @@ const form = reactive<CountdownForm>({
   recurrenceValue: 1,
 });
 
+// Optional "describe it" field that prefills the title and date.
+const quickText = ref("");
+const countdownParser = useCountdownParser();
+
+const fillFromText = () => {
+  if (!quickText.value.trim()) return;
+
+  const parsed = countdownParser.parse(quickText.value);
+
+  if (!parsed) {
+    toast.add({
+      title: "Couldn't read that",
+      description: "Try including a date, or fill in the fields below.",
+      color: "warning",
+    });
+    return;
+  }
+
+  if (parsed.title) form.title = parsed.title.slice(0, TITLE_MAX_LENGTH);
+  form.targetDate = parsed.targetDate;
+};
+
 const resetForm = () => {
+  quickText.value = "";
   form.title = "";
   form.targetDate = "";
   form.recurring = false;
@@ -528,6 +551,29 @@ const deleteCountdown = async (id: string) => {
                 </p>
               </div>
             </div>
+
+            <UFormField
+              label="Describe it"
+              hint="Optional"
+              help="Fills in the title and date below."
+            >
+              <div class="flex gap-2">
+                <UInput
+                  v-model="quickText"
+                  placeholder="Spring begins March 20, 2027 at 1:25 PM PDT"
+                  class="min-w-0 flex-1"
+                  @keydown.enter.prevent="fillFromText"
+                />
+                <UButton
+                  label="Fill"
+                  icon="i-lucide-sparkles"
+                  color="neutral"
+                  variant="soft"
+                  :disabled="!quickText.trim()"
+                  @click="fillFromText"
+                />
+              </div>
+            </UFormField>
 
             <UFormField
               label="Title"
