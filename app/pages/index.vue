@@ -3,7 +3,7 @@
 const { siteUrl } = useRuntimeConfig().public;
 
 useSeoMeta({
-  title: "Kato | A calm new tab page with daily wallpapers",
+  title: "Kato",
   description: SITE_DESCRIPTION,
 });
 
