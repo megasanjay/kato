@@ -438,3 +438,27 @@ export const refreshDueFeeds = async (
     failed: stale.failed + bypass.failed,
   };
 };
+
+/** Refreshes this user's subscribed feeds not fetched in `refreshMinutes`. */
+export const refreshUserFeeds = async (
+  db: PrismaClient,
+  userId: string,
+  { limits, refreshMinutes }: { limits: RssLimits; refreshMinutes: number },
+) => {
+  const staleBefore = new Date(Date.now() - refreshMinutes * 60_000);
+
+  const staleFeeds = await db.rssFeed.findMany({
+    where: {
+      userRssFeeds: { some: { userId } },
+      OR: [{ lastFetchedAt: null }, { lastFetchedAt: { lt: staleBefore } }],
+    },
+    select: { id: true, url: true },
+  });
+
+  const { refreshed, failed } = await refreshStaleFeeds(db, staleFeeds, {
+    limits,
+    staleBefore,
+  });
+
+  return { due: staleFeeds.length, refreshed, failed };
+};

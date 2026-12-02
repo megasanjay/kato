@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RssFeedResponse } from "~/composables/useRssAutoRefresh";
+
 definePageMeta({
   middleware: ["auth"],
   layout: "settings",
@@ -51,14 +53,12 @@ const addingSuggestionId = ref<string | null>(null);
 const confirmFeedId = ref<string | null>(null);
 const selectedFeedId = ref<string | null>(null);
 
-// Loaded first: this request refreshes stale feeds, so the subscription list
-// below picks up their new post counts and "Updated" times.
 const {
   data: itemsData,
   error: itemsError,
   status: itemsStatus,
   refresh: refreshItems,
-} = await useFetch<RssFeedItem[]>("/api/rss", {
+} = await useFetch<RssFeedResponse<RssFeedItem>>("/api/rss", {
   // Filtering asks the server for that feed's own latest posts, since the
   // unfiltered list only holds the newest posts across every feed.
   query: computed(() =>
@@ -72,6 +72,12 @@ const {
   status: subscriptionsStatus,
   refresh: refreshSubscriptions,
 } = await useFetch<RssSubscription[]>("/api/rss/subscriptions");
+
+// Refreshes stale feeds, then reloads the posts and the subscription list's
+// post counts and "Updated" times.
+useRssAutoRefresh(itemsData, () =>
+  Promise.all([refreshItems(), refreshSubscriptions()]),
+);
 
 // Not critical to the page, so it loads lazily and fails quietly.
 const { data: suggestionsData, refresh: refreshSuggestions } = useFetch<
@@ -99,7 +105,7 @@ if (itemsError.value) {
 }
 
 const subscriptions = computed(() => subscriptionsData.value ?? []);
-const items = computed(() => itemsData.value ?? []);
+const items = computed(() => itemsData.value?.items ?? []);
 const suggestions = computed(() => suggestionsData.value ?? []);
 
 const isFull = computed(() => subscriptions.value.length >= FEED_LIMIT);

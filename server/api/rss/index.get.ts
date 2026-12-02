@@ -1,41 +1,3 @@
-// How long a request waits for stale feeds before answering with what's stored.
-// Refreshes still running carry on in the background and show up next load.
-const REFRESH_WAIT_MS = 3000;
-
-/** Refreshes this user's feeds that are older than `refreshMinutes`. */
-const refreshUserFeeds = async (
-  userId: string,
-  limits: RssLimits & { refreshMinutes: number },
-) => {
-  const staleBefore = new Date(Date.now() - limits.refreshMinutes * 60_000);
-
-  const staleFeeds = await prisma.rssFeed.findMany({
-    where: {
-      userRssFeeds: { some: { userId } },
-      OR: [{ lastFetchedAt: null }, { lastFetchedAt: { lt: staleBefore } }],
-    },
-    select: { id: true, url: true },
-  });
-
-  if (staleFeeds.length === 0) return;
-
-  const refresh = refreshStaleFeeds(prisma, staleFeeds, {
-    limits,
-    staleBefore,
-  }).catch((cause) => console.error("Failed to refresh RSS feeds:", cause));
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  await Promise.race([
-    refresh,
-    new Promise((resolve) => {
-      timer = setTimeout(resolve, REFRESH_WAIT_MS);
-    }),
-  ]);
-
-  clearTimeout(timer);
-};
-
 export default defineEventHandler(async (event) => {
   const {
     public: { limits },
@@ -47,7 +9,20 @@ export default defineEventHandler(async (event) => {
   const onlyFeedId =
     typeof feedId === "string" && feedId.length > 0 ? feedId : undefined;
 
-  await refreshUserFeeds(user.id, limits.rss);
+  // Feeds are refreshed by POST /api/rss/refresh, which the client calls when
+  // `lastFetchedAt` is older than limits.rss.refreshMinutes.
+  const feeds = await prisma.rssFeed.findMany({
+    where: { userRssFeeds: { some: { userId: user.id } } },
+    select: { lastFetchedAt: true },
+  });
+
+  // The stalest feed decides when a refresh is due. A feed never fetched
+  // counts as due now.
+  const lastFetchedAt = feeds.some((feed) => !feed.lastFetchedAt)
+    ? null
+    : (feeds
+        .map((feed) => feed.lastFetchedAt!)
+        .sort((a, b) => a.getTime() - b.getTime())[0] ?? null);
 
   const userFeeds = await prisma.userRssFeed.findMany({
     where: { userId: user.id, ...(onlyFeedId && { feedId: onlyFeedId }) },
@@ -71,7 +46,7 @@ export default defineEventHandler(async (event) => {
     orderBy: { createdAt: "asc" },
   });
 
-  return userFeeds
+  const items = userFeeds
     .flatMap((uf) =>
       uf.feed.rssFeedItems.map((item) => ({
         id: item.id,
@@ -86,4 +61,6 @@ export default defineEventHandler(async (event) => {
     )
     .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
     .slice(0, limits.rss.itemsPerFeed);
+
+  return { items, feedCount: feeds.length, lastFetchedAt };
 });

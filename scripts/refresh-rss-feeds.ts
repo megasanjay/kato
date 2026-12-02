@@ -1,5 +1,5 @@
 /**
- * Run every 90 minutes by .github/workflows/refreshRssFeeds.yml.
+ * Run daily by .github/workflows/refreshRssFeeds.yml.
  * Refreshes stale and bypass-cache feeds, then keeps only the latest items per
  * feed. Feeds the app already refreshed recently are skipped.
  */

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RssFeedResponse } from "~/composables/useRssAutoRefresh";
+
 interface RssFeedItem {
   id: string;
   title: string;
@@ -12,13 +14,16 @@ interface RssFeedItem {
 
 const { loggedIn } = useUserSession();
 const dayjs = useDayjs();
-const { data, error } = await useFetch<RssFeedItem[]>("/api/rss");
+const { data, error, refresh } =
+  await useFetch<RssFeedResponse<RssFeedItem>>("/api/rss");
 
 if (error.value) {
   console.error("Error fetching RSS feeds:", error.value);
 }
 
-const items = computed(() => data.value ?? []);
+useRssAutoRefresh(data, refresh);
+
+const items = computed(() => data.value?.items ?? []);
 
 const feedName = (item: RssFeedItem) =>
   item.feedTitle?.trim() || feedHostname(item.feedUrl);
@@ -92,9 +97,7 @@ const formatDate = (raw: string) => {
         </li>
       </ul>
 
-      <p v-else class="text-fg/45 text-sm">
-        No posts yet.
-      </p>
+      <p v-else class="text-fg/45 text-sm">No posts yet.</p>
     </div>
   </div>
 </template>
