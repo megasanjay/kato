@@ -68,7 +68,7 @@ const describeNow = (timeZone: string) => {
 export default defineEventHandler(async (event) => {
   const {
     openrouter,
-    public: { limits },
+    public: { limits, siteUrl },
   } = useRuntimeConfig(event);
   const schema = z.object({
     text: z.string().trim().min(1).max(limits.text.titleMaxLength * 2),
@@ -103,7 +103,12 @@ export default defineEventHandler(async (event) => {
       choices?: { message?: { content?: string | null } }[];
     }>("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${openrouter.apiKey}` },
+      headers: {
+        Authorization: `Bearer ${openrouter.apiKey}`,
+        // App attribution: shows these calls as Kato in OpenRouter analytics.
+        "HTTP-Referer": siteUrl,
+        "X-OpenRouter-Title": "Kato",
+      },
       body: {
         models: openrouter.countdownModels,
         messages: [
