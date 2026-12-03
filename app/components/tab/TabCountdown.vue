@@ -76,10 +76,17 @@ const form = reactive<CountdownForm>({
 const quickText = ref("");
 const countdownParser = useCountdownParser();
 
-const fillFromText = () => {
-  if (!quickText.value.trim()) return;
+const isParsing = ref(false);
 
-  const parsed = countdownParser.parse(quickText.value);
+const fillFromText = async () => {
+  if (!quickText.value.trim() || isParsing.value) return;
+
+  isParsing.value = true;
+  // Ask the model first; use the local chrono parser if it fails.
+  const parsed =
+    (await countdownParser.parseWithAI(quickText.value)) ??
+    countdownParser.parse(quickText.value);
+  isParsing.value = false;
 
   if (!parsed) {
     toast.add({
@@ -569,6 +576,7 @@ const deleteCountdown = async (id: string) => {
                   icon="i-lucide-sparkles"
                   color="neutral"
                   variant="soft"
+                  :loading="isParsing"
                   :disabled="!quickText.trim()"
                   @click="fillFromText"
                 />

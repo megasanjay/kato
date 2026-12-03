@@ -57,5 +57,37 @@ export const useCountdownParser = () => {
     };
   };
 
-  return { parse };
+  // Server-side parse with an OpenRouter model. Null on any failure so the
+  // caller can fall back to `parse`.
+  const parseWithAI = async (text: string): Promise<ParsedCountdown | null> => {
+    try {
+      const result = await $fetch<{
+        title: string;
+        date: string;
+        time: string | null;
+        timeZone: string | null;
+      }>("/api/countdown/parse", {
+        method: "POST",
+        body: { text, timeZone: dayjs.tz.guess() },
+      });
+
+      const wallTime = `${result.date} ${result.time ?? "00:00"}`;
+      // A zone named in the text ("PDT") is converted to the user's local time.
+      const target =
+        result.time && result.timeZone
+          ? dayjs.tz(wallTime, result.timeZone).local()
+          : dayjs(wallTime);
+
+      if (!target.isValid()) return null;
+
+      return {
+        title: result.title,
+        targetDate: target.format("YYYY-MM-DDTHH:mm"),
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  return { parse, parseWithAI };
 };

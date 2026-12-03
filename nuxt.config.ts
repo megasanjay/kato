@@ -30,6 +30,14 @@ export default defineNuxtConfig({
       password: process.env.NUXT_APP_SECRET || "",
       maxAge: 60 * 60 * 24 * 30, // 1 month
     },
+    // Server-only. OpenRouter tries these models in order, moving on when one
+    // errors.
+    openrouter: {
+      apiKey: process.env.OPENROUTER_API_KEY || "",
+      countdownModels: ["upstage/solar-mini-4-5", "inclusionai/ling-3.0-flash"],
+      // Per-user limits on /api/countdown/parse.
+      countdownRateLimit: { perMinute: 10, perDay: 100 },
+    },
     public: {
       // Canonical origin used for sitemap, robots.txt, canonical links and
       // Open Graph URLs. Override with NUXT_PUBLIC_SITE_URL for other hosts.
