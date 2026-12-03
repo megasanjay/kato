@@ -46,6 +46,10 @@ const RESPONSE_FORMAT = {
 };
 
 // "Wednesday 2026-12-02, 14:00" as seen in the user's time zone.
+// "2026-12-02" in the user's time zone (en-CA formats dates as YYYY-MM-DD).
+const todayIn = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+
 const describeNow = (timeZone: string) => {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
@@ -92,8 +96,9 @@ export default defineEventHandler(async (event) => {
   const system = [
     "Extract a countdown from the user's text.",
     `Now is ${describeNow(body.timeZone)} in the user's time zone (${body.timeZone}).`,
-    'Return JSON: {"title": short event name without the date words, "date": "YYYY-MM-DD" or null if there is no date, "time": "HH:mm" (24h) or null if no time is given, "timeZone": IANA zone only if the text names one (PDT -> America/Los_Angeles), else null}.',
+    'Return JSON: {"title": the event name, "date": "YYYY-MM-DD" or null if there is no date, "time": "HH:mm" (24h) or null if no time is given, "timeZone": IANA zone only if the text names one (PDT -> America/Los_Angeles), else null}.',
     'Relative dates ("next friday", "in 3 weeks") count from now. A date without a year is its next future occurrence.',
+    "Title: a short, clean label for the event. Fix spelling, grammar and punctuation (moms bday -> Mom's birthday). Use sentence case: capitalize the first word and proper nouns only. Leave out the date and time words, but keep places and people (sarahs weding in paris june 14 -> Sarah's wedding in Paris). Keep the user's meaning and wording; don't add details or emoji.",
   ].join("\n");
 
   let content: string | undefined;
@@ -157,9 +162,21 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // Small models often keep the current year for "june 14" even when that
+  // date has passed. Without a year in the text, roll it forward. ISO dates
+  // compare correctly as strings.
+  let date = result.date;
+  const today = todayIn(body.timeZone);
+
+  if (!/\b\d{4}\b/.test(body.text)) {
+    for (let i = 0; i < 2 && date < today; i++) {
+      date = `${Number(date.slice(0, 4)) + 1}${date.slice(4)}`;
+    }
+  }
+
   return {
     title: result.title.slice(0, limits.text.titleMaxLength),
-    date: result.date,
+    date,
     time: result.time,
     timeZone:
       result.timeZone && isTimeZone(result.timeZone) ? result.timeZone : null,
