@@ -4,12 +4,15 @@ import type { TabItem } from "~/components/tab/TabWrapper.vue";
 const tabs: TabItem[] = [
   { label: "To Do", value: "todo", icon: "i-lucide-list-check" },
   { label: "Habits", value: "habits", icon: "i-lucide-calendar-check" },
-  { label: "Pomodoro", value: "pomodoro", icon: "arcticons:pomodoro" },
+  { label: "Pomodoro", value: "pomodoro", icon: "mdi:food-apple" },
   { label: "Notes", value: "notes", icon: "glyphs:note-pad-1-bold" },
   { label: "Countdown", value: "countdown", icon: "basil:timer-solid" },
   { label: "RSS Feed", value: "rss", icon: "i-lucide-rss" },
 ];
 const activeTab = ref("todo");
+
+// Tab title countdown and finish alerts, even when the Pomodoro tab is closed.
+usePomodoroAlerts();
 
 const { data, error } = await useFetch("/api/tab", {
   method: "GET",

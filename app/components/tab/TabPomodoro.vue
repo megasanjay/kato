@@ -1,134 +1,20 @@
 <script setup lang="ts">
 // Pomodoro timer - fully local, no API. Pick a preset and start it; nothing
-// advances on its own. It stores when the timer ends, so it stays correct
-// across reloads and background tabs.
+// advances on its own. State and the finish alerts live in usePomodoro so the
+// timer keeps running while another tab is open.
 
-const PRESETS = [
-  { label: "Focus", minutes: 25 },
-  { label: "Short break", minutes: 5 },
-  { label: "Long break", minutes: 15 },
-];
+const PRESETS = POMODORO_PRESETS;
 
-const toast = useToast();
-const now = useNow();
-
-const state = useCookie<{
-  duration: number; // seconds the timer was set to
-  endsAt: number | null; // set while running
-  remaining: number; // seconds left while paused
-}>("pomodoro-timer", {
-  maxAge: 60 * 60 * 24,
-  default: () => ({ duration: 25 * 60, endsAt: null, remaining: 25 * 60 }),
-});
-
-const running = computed(() => typeof state.value.endsAt === "number");
-
-const secondsUntil = (endsAt: number, at: number) =>
-  Math.max(0, Math.ceil((endsAt - at) / 1000));
-
-const remaining = computed(() => {
-  const { endsAt, remaining } = state.value;
-
-  if (typeof endsAt !== "number" || !now.value) return remaining;
-
-  // `now` only ticks once a second, so right after starting it can be slightly
-  // older than `endsAt` assumes. Cap at the starting value so the display never
-  // jumps up a second before counting down.
-  return Math.min(remaining, secondsUntil(endsAt, now.value.valueOf()));
-});
-
-// Paused part-way through, as opposed to fresh and ready to start.
-const isPaused = computed(
-  () => !running.value && remaining.value !== state.value.duration,
-);
-
-const time = computed(() => {
-  const total = remaining.value;
-  const h = Math.floor(total / 3600);
-  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-  const s = String(total % 60).padStart(2, "0");
-
-  return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
-});
-
-const progress = computed(() => 1 - remaining.value / state.value.duration);
-
-const setMinutes = (minutes: number) => {
-  state.value = {
-    duration: minutes * 60,
-    endsAt: null,
-    remaining: minutes * 60,
-  };
-};
-
-const durationMinutes = computed(() => state.value.duration / 60);
-
-const activePreset = computed(
-  () => PRESETS.find((p) => p.minutes === durationMinutes.value) ?? PRESETS[0]!,
-);
-
-const toggle = () => {
-  state.value = running.value
-    ? {
-        ...state.value,
-        endsAt: null,
-        remaining: Math.min(
-          state.value.remaining,
-          secondsUntil(state.value.endsAt!, Date.now()),
-        ),
-      }
-    : { ...state.value, endsAt: Date.now() + remaining.value * 1000 };
-};
-
-const reset = () => {
-  state.value = {
-    ...state.value,
-    endsAt: null,
-    remaining: state.value.duration,
-  };
-};
-
-const playTone = () => {
-  try {
-    const ctx = new AudioContext();
-    let offset = 0;
-
-    for (const freq of [880, 660, 440]) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        ctx.currentTime + offset + 0.4,
-      );
-      osc.start(ctx.currentTime + offset);
-      osc.stop(ctx.currentTime + offset + 0.4);
-      offset += 0.18;
-    }
-
-    setTimeout(() => ctx.close(), 2000);
-  } catch {
-    // AudioContext unavailable or blocked - skip the sound.
-  }
-};
-
-watch(remaining, (left) => {
-  if (left > 0 || !running.value) return;
-
-  reset();
-  playTone();
-
-  toast.add({
-    title: `${activePreset.value.label} complete`,
-    description: `Your ${durationMinutes.value}-minute timer finished.`,
-    icon: "i-lucide-timer",
-    color: "neutral",
-  });
-});
+const {
+  durationMinutes,
+  isPaused,
+  progress,
+  reset,
+  running,
+  setMinutes,
+  time,
+  toggle,
+} = usePomodoro();
 </script>
 
 <template>
