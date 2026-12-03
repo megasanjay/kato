@@ -1,7 +1,7 @@
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event);
 
-  return prisma.countdown.findMany({
+  const countdowns = await prisma.countdown.findMany({
     where: { userId: user.id },
     orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
     select: {
@@ -15,4 +15,7 @@ export default defineEventHandler(async (event) => {
       updatedAt: true,
     },
   });
+
+  // Same order the countdown tab displays, so the list doesn't jump on load.
+  return sortCountdowns(countdowns, Date.now());
 });

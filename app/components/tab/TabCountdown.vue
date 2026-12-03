@@ -151,47 +151,9 @@ watch(isModalOpen, (open) => {
 
 // ---- Scheduling ----
 
-const addInterval = (source: Date, unit: RecurrenceUnit, amount: number) => {
-  const next = new Date(source);
+const addInterval = addCountdownInterval;
 
-  if (unit === "day") {
-    next.setDate(next.getDate() + amount);
-  } else if (unit === "week") {
-    next.setDate(next.getDate() + amount * 7);
-  } else if (unit === "month") {
-    next.setMonth(next.getMonth() + amount);
-  } else {
-    next.setFullYear(next.getFullYear() + amount);
-  }
-
-  return next;
-};
-
-const getNextTarget = (countdown: Countdown, referenceMs: number) => {
-  const baseTarget = new Date(countdown.targetDate);
-
-  if (
-    !countdown.recurring ||
-    !countdown.recurrenceUnit ||
-    !countdown.recurrenceValue
-  ) {
-    return baseTarget;
-  }
-
-  let nextTargetAt = baseTarget;
-  let guard = 0;
-
-  while (nextTargetAt.getTime() <= referenceMs && guard < 1000) {
-    nextTargetAt = addInterval(
-      nextTargetAt,
-      countdown.recurrenceUnit,
-      countdown.recurrenceValue,
-    );
-    guard += 1;
-  }
-
-  return nextTargetAt;
-};
+const getNextTarget = getCountdownNextTarget;
 
 const pluralize = (value: number, unit: string) =>
   `${value} ${unit}${value === 1 ? "" : "s"}`;
@@ -313,8 +275,8 @@ const formatTargetDate = (date: Date) => {
 };
 
 const sortedCountdowns = computed<CountdownView[]>(() => {
-  // Before mount there is no clock yet: keep the order stable by target date
-  // and leave the remaining time blank until the client takes over.
+  // Before mount there is no clock yet: keep the API's order (computed with
+  // the same rules) and leave the remaining time blank until the client takes over.
   const referenceMs = now.value?.valueOf() ?? null;
 
   return countdowns.value
@@ -340,17 +302,10 @@ const sortedCountdowns = computed<CountdownView[]>(() => {
         isComplete: timing.remainingMs <= 0,
       };
     })
-    .sort((left, right) => {
-      if (left.isComplete !== right.isComplete) {
-        return left.isComplete ? 1 : -1;
-      }
-
-      if (left.remainingMs !== right.remainingMs) {
-        return left.remainingMs - right.remainingMs;
-      }
-
-      return left.title.localeCompare(right.title);
-    });
+    .sort((left, right) =>
+      // Before mount, keep the order the API returned (already display order).
+      referenceMs === null ? 0 : compareCountdowns(left, right),
+    );
 });
 
 // ---- Modal preview and presets ----
