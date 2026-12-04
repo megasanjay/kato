@@ -149,8 +149,11 @@ model StaticCountdownInterval {
     userId String @id
     user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    intervalName String // "hour", "day", "workday", "week", "month", "year"
-    displayStyle String @default("dots") // "dots" | "bar"
+    intervalName  String // "hour", "day", "workday", "week", "month", "year"
+    displayStyle  String @default("dots") // "dots" | "bar"
+    // Workday interval hours: start 0-23, end 1-24 and after the start.
+    workStartHour Int    @default(9)
+    workEndHour   Int    @default(17)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

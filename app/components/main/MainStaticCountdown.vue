@@ -18,8 +18,14 @@ const displayStyle = computed(() =>
   normalizeStaticCountdownStyle(data.value?.displayStyle),
 );
 
+const workHours = computed(() =>
+  normalizeWorkHours(data.value?.workStartHour, data.value?.workEndHour),
+);
+
 const progress = computed(() =>
-  now.value ? getCountdownProgress(interval.value, now.value) : null,
+  now.value
+    ? getCountdownProgress(interval.value, now.value, workHours.value)
+    : null,
 );
 </script>
 

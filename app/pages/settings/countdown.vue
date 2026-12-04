@@ -8,11 +8,6 @@ useSeoMeta({
   title: "Countdown Settings",
 });
 
-type Settings = {
-  intervalName: StaticCountdownInterval;
-  displayStyle: StaticCountdownStyle;
-};
-
 const INTERVAL_OPTIONS: {
   value: StaticCountdownInterval;
   label: string;
@@ -34,7 +29,7 @@ const INTERVAL_OPTIONS: {
   {
     value: "workday",
     label: "Workday",
-    description: "9 AM to 5 PM on weekdays, then time until the next one.",
+    description: "", // Filled in from the chosen hours.
     icon: "material-symbols:work-outline",
   },
   {
@@ -77,7 +72,7 @@ const STYLE_OPTIONS: {
 const toast = useToast();
 const now = useNow();
 
-const { data, error, status } = await useFetch<Settings>(
+const { data, error, status } = await useFetch<StaticCountdownSettings>(
   "/api/static-countdown",
   { key: "static-countdown" },
 );
@@ -99,12 +94,46 @@ const displayStyle = computed(() =>
   normalizeStaticCountdownStyle(data.value?.displayStyle),
 );
 
+const workHours = computed(() =>
+  normalizeWorkHours(data.value?.workStartHour, data.value?.workEndHour),
+);
+
+const descriptionFor = (option: (typeof INTERVAL_OPTIONS)[number]) =>
+  option.value === "workday"
+    ? `${formatHour(workHours.value.start)} to ${formatHour(workHours.value.end)} on weekdays, then time until the next one.`
+    : option.description;
+
 const progressFor = (value: StaticCountdownInterval) =>
-  now.value ? getCountdownProgress(value, now.value) : null;
+  now.value ? getCountdownProgress(value, now.value, workHours.value) : null;
+
+const START_HOURS = Array.from({ length: 24 }, (_, hour) => ({
+  label: formatHour(hour),
+  value: hour,
+}));
+
+const endHours = computed(() =>
+  Array.from({ length: 24 - workHours.value.start }, (_, i) => {
+    const hour = workHours.value.start + 1 + i;
+
+    return { label: hour === 24 ? "Midnight" : formatHour(hour), value: hour };
+  }),
+);
+
+// Keeps the length of the day when the start moves, so 9-5 becomes 7-3,
+// as long as it still ends by midnight.
+const selectWorkStart = (start: number) => {
+  const length = workHours.value.end - workHours.value.start;
+
+  save({ workStartHour: start, workEndHour: Math.min(start + length, 24) });
+};
+
+const selectWorkEnd = (end: number) => {
+  save({ workStartHour: workHours.value.start, workEndHour: end });
+};
 
 const preview = computed(() => progressFor(interval.value));
 
-const save = async (patch: Partial<Settings>) => {
+const save = async (patch: Partial<StaticCountdownSettings>) => {
   const previous = data.value;
 
   if (!previous) return;
@@ -113,10 +142,13 @@ const save = async (patch: Partial<Settings>) => {
   data.value = { ...previous, ...patch };
 
   try {
-    data.value = await $fetch<Settings>("/api/static-countdown", {
-      method: "PATCH",
-      body: patch,
-    });
+    data.value = await $fetch<StaticCountdownSettings>(
+      "/api/static-countdown",
+      {
+        method: "PATCH",
+        body: patch,
+      },
+    );
   } catch (cause: unknown) {
     data.value = previous;
 
@@ -171,7 +203,7 @@ const selectStyle = (value: StaticCountdownStyle) => {
         <Transition name="fade" mode="out-in">
           <CountdownDisplay
             v-if="preview"
-            :key="`${interval}-${displayStyle}`"
+            :key="`${interval}-${displayStyle}-${workHours.start}-${workHours.end}`"
             :progress="preview"
             :display-style="displayStyle"
             size="lg"
@@ -223,7 +255,7 @@ const selectStyle = (value: StaticCountdownStyle) => {
             </div>
 
             <p class="text-muted text-xs leading-relaxed">
-              {{ option.description }}
+              {{ descriptionFor(option) }}
             </p>
 
             <div class="mt-auto space-y-1.5">
@@ -252,6 +284,33 @@ const selectStyle = (value: StaticCountdownStyle) => {
               </p>
             </div>
           </button>
+        </div>
+
+        <div
+          v-if="interval === 'workday'"
+          class="border-default flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border p-4"
+        >
+          <span class="text-highlighted text-sm font-medium">Work hours</span>
+
+          <div class="flex items-center gap-2">
+            <USelect
+              :model-value="workHours.start"
+              :items="START_HOURS"
+              aria-label="Workday starts"
+              class="w-28"
+              @update:model-value="selectWorkStart"
+            />
+            <span class="text-muted text-sm">to</span>
+            <USelect
+              :model-value="workHours.end"
+              :items="endHours"
+              aria-label="Workday ends"
+              class="w-28"
+              @update:model-value="selectWorkEnd"
+            />
+          </div>
+
+          <span class="text-muted text-xs">Monday to Friday</span>
         </div>
       </section>
 

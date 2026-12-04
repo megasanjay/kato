@@ -1,5 +1,6 @@
 // Works out how far through a calendar period "now" is, measured against the
 // real length of that period (DST days, 28-31 day months, leap years).
+import dayjs from "dayjs";
 import type { Dayjs, OpUnitType } from "dayjs";
 
 export type CountdownProgress = {
@@ -18,9 +19,6 @@ export type CountdownProgress = {
   /** False outside working hours for the workday interval. */
   active: boolean;
 };
-
-const WORK_START_HOUR = 9;
-const WORK_END_HOUR = 17;
 
 export const formatDuration = (ms: number) => {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
@@ -58,11 +56,24 @@ const span = (
   };
 };
 
+/** "9 AM", "12 PM", or "12 AM" for both 0 and 24 (midnight). */
+export const formatHour = (hour: number) =>
+  dayjs()
+    .hour(hour % 24)
+    .format("h A");
+
 const isWeekday = (date: Dayjs) => date.day() >= 1 && date.day() <= 5;
 
-const workday = (now: Dayjs): CountdownProgress => {
-  const start = now.startOf("day").hour(WORK_START_HOUR);
-  const end = now.startOf("day").hour(WORK_END_HOUR);
+// Sets the wall-clock hour, so DST days still start work at the same time.
+// Hour 24 is the following midnight.
+const atHour = (day: Dayjs, hour: number) =>
+  hour === 24
+    ? day.startOf("day").add(1, "day")
+    : day.startOf("day").hour(hour);
+
+const workday = (now: Dayjs, hours: WorkHours): CountdownProgress => {
+  const start = atHour(now, hours.start);
+  const end = atHour(now, hours.end);
 
   if (isWeekday(now) && !now.isBefore(start) && now.isBefore(end)) {
     return span("Workday", now, start, end, "hour");
@@ -109,6 +120,7 @@ const workday = (now: Dayjs): CountdownProgress => {
 export const getCountdownProgress = (
   interval: StaticCountdownInterval,
   now: Dayjs,
+  workHours: WorkHours = DEFAULT_WORK_HOURS,
 ): CountdownProgress => {
   switch (interval) {
     case "hour": {
@@ -122,7 +134,7 @@ export const getCountdownProgress = (
       return span("Today", now, start, start.add(1, "day"), "hour");
     }
     case "workday":
-      return workday(now);
+      return workday(now, workHours);
     case "week": {
       // Weeks start on Monday regardless of locale.
       const start = now.startOf("day").subtract((now.day() + 6) % 7, "day");
