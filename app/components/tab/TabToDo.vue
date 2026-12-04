@@ -160,6 +160,17 @@ const saveEditing = async (todo: Todo) => {
   }
 };
 
+// Touch screens have no double-click, so a single tap on a task edits it.
+const isCoarsePointer = useCoarsePointer();
+
+const onTaskTap = (todo: Todo) => {
+  if (isCoarsePointer.value) startEditing(todo);
+};
+
+// Focuses the edit field as it appears (the autofocus attribute only applies
+// on page load).
+const vFocus = { mounted: (el: HTMLElement) => el.focus() };
+
 const onEditKeydown = (e: KeyboardEvent, todo: Todo) => {
   if (e.key === "Enter") saveEditing(todo);
   if (e.key === "Escape") editingId.value = null;
@@ -201,7 +212,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
         <button
           type="button"
-          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newContent.trim()"
           @click="addTodo"
         >
@@ -211,7 +222,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         <UTooltip v-if="completedCount > 0" text="Clear completed tasks">
           <button
             type="button"
-            class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="isClearingCompleted"
             @click="clearCompletedTodos"
           >
@@ -223,7 +234,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
       <TransitionGroup
         name="todo-item"
         tag="ul"
-        class="relative flex flex-col gap-2"
+        class="relative flex flex-col gap-2 pointer-coarse:gap-3.5"
       >
         <li
           v-for="todo in todos"
@@ -232,7 +243,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
         >
           <button
             type="button"
-            class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors"
+            class="touch-hit flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors pointer-coarse:size-5"
             :class="
               todo.isCompleted
                 ? 'border-fg/40 bg-fg/20'
@@ -252,8 +263,8 @@ const onInputKeydown = (e: KeyboardEvent) => {
             v-model="editingContent"
             type="text"
             :maxlength="TODO_MAX_LENGTH"
+            v-focus
             class="text-fg/85 border-fg/20 min-w-0 flex-1 border-b bg-transparent text-sm outline-none"
-            autofocus
             @keydown="onEditKeydown($event, todo)"
             @blur="saveEditing(todo)"
           />
@@ -261,6 +272,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
             v-else
             class="min-w-0 flex-1 cursor-text text-sm break-words transition-colors"
             :class="todo.isCompleted ? 'text-fg/45 line-through' : 'text-fg/80'"
+            @click="onTaskTap(todo)"
             @dblclick="startEditing(todo)"
           >
             {{ todo.content }}
@@ -268,7 +280,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
 
           <button
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 cursor-pointer transition-colors"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit cursor-pointer transition-colors"
             @click="deleteTodo(todo.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />

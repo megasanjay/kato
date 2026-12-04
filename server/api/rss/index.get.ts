@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
         include: {
           rssFeedItems: {
             orderBy: { pubDate: "desc" },
-            take: limits.rss.itemsPerFeed,
+            take: limits.rss.itemsShown,
             select: {
               id: true,
               title: true,
@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
       })),
     )
     .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
-    .slice(0, limits.rss.itemsPerFeed);
+    .slice(0, limits.rss.itemsShown);
 
   return { items, feedCount: feeds.length, lastFetchedAt };
 });

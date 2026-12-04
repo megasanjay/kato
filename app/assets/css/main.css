@@ -350,3 +350,29 @@ pre {
 .debug {
   @apply border-2! border-red-500!;
 }
+
+/*
+ * Touch screens. Small icon buttons get an invisible larger hit area via
+ * `touch-hit` without changing the layout, and text inputs use 16px so iOS
+ * doesn't zoom the page when one is focused. (Unlayered, so this beats the
+ * `text-sm` utilities on those inputs.)
+ */
+@utility touch-hit {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.5rem;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

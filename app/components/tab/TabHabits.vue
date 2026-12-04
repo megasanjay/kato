@@ -5,6 +5,12 @@ interface Habit {
   completedDates: string[];
 }
 
+// `stacked` (phone layout) puts each habit's day circles on their own row,
+// large enough to tap, with the day letter inside each circle.
+const props = withDefaults(defineProps<{ stacked?: boolean }>(), {
+  stacked: false,
+});
+
 const DATE_FORMAT = "YYYY-MM-DD";
 const VISIBLE_DAYS = 7;
 
@@ -416,6 +422,23 @@ const toggleDay = async (habit: Habit, date: string) => {
   }
 };
 
+// Deleting a habit also deletes its whole history, so ask first.
+const pendingDelete = ref<Habit | null>(null);
+
+const isDeleteConfirmOpen = computed({
+  get: () => pendingDelete.value !== null,
+  set: (open) => {
+    if (!open) pendingDelete.value = null;
+  },
+});
+
+const confirmDelete = () => {
+  const habit = pendingDelete.value;
+  pendingDelete.value = null;
+
+  if (habit) deleteHabit(habit.id);
+};
+
 const deleteHabit = async (id: string) => {
   const index = habits.value.findIndex((h) => h.id === id);
 
@@ -460,6 +483,17 @@ const saveEditing = async (habit: Habit) => {
   }
 };
 
+// Touch screens have no double-click, so a single tap on a name edits it.
+const isCoarsePointer = useCoarsePointer();
+
+const onNameTap = (habit: Habit) => {
+  if (isCoarsePointer.value) startEditing(habit);
+};
+
+// Focuses the edit field as it appears (the autofocus attribute only applies
+// on page load).
+const vFocus = { mounted: (el: HTMLElement) => el.focus() };
+
 const onEditKeydown = (e: KeyboardEvent, habit: Habit) => {
   if (e.key === "Enter") saveEditing(habit);
   if (e.key === "Escape") editingId.value = null;
@@ -500,7 +534,7 @@ const doneTodayCount = computed(() =>
 
         <button
           type="button"
-          class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newName.trim()"
           @click="addHabit"
         >
@@ -509,7 +543,7 @@ const doneTodayCount = computed(() =>
       </div>
 
       <div
-        v-if="habits.length > 0 && visibleDays.length > 0"
+        v-if="!props.stacked && habits.length > 0 && visibleDays.length > 0"
         class="flex items-center gap-3"
       >
         <span class="flex-1" />
@@ -618,35 +652,73 @@ const doneTodayCount = computed(() =>
         </template>
       </UModal>
 
+      <UModal
+        v-model:open="isDeleteConfirmOpen"
+        :title="`Delete “${pendingDelete?.name ?? ''}”?`"
+        description="This also deletes its streak and completion history. It can't be undone."
+      >
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton
+              label="Cancel"
+              color="neutral"
+              variant="soft"
+              @click="isDeleteConfirmOpen = false"
+            />
+
+            <UButton
+              label="Delete habit"
+              color="error"
+              variant="solid"
+              @click="confirmDelete"
+            />
+          </div>
+        </template>
+      </UModal>
+
       <TransitionGroup
         name="habit-item"
         tag="ul"
-        class="relative flex flex-col gap-2"
+        class="relative flex flex-col"
+        :class="props.stacked ? 'gap-5' : 'gap-2'"
       >
         <li
           v-for="habit in habits"
           :key="habit.id"
-          class="group/item flex items-center gap-3"
+          class="group/item items-center"
+          :class="
+            props.stacked
+              ? 'grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-2.5'
+              : 'flex gap-3'
+          "
         >
           <input
             v-if="editingId === habit.id"
             v-model="editingName"
             type="text"
             :maxlength="HABIT_MAX_LENGTH"
+            v-focus
             class="text-fg/85 border-fg/20 min-w-0 flex-1 border-b bg-transparent text-sm outline-none"
-            autofocus
             @keydown="onEditKeydown($event, habit)"
             @blur="saveEditing(habit)"
           />
           <span
             v-else
             class="text-fg/80 min-w-0 flex-1 cursor-text truncate text-sm"
+            @click="onNameTap(habit)"
             @dblclick="startEditing(habit)"
           >
             {{ habit.name }}
           </span>
 
-          <div class="flex gap-1.5">
+          <div
+            class="flex"
+            :class="
+              props.stacked
+                ? 'col-span-3 row-start-2 justify-between'
+                : 'gap-1.5'
+            "
+          >
             <UTooltip
               v-for="day in visibleDays"
               :key="day.date"
@@ -655,8 +727,9 @@ const doneTodayCount = computed(() =>
             >
               <button
                 type="button"
-                class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors"
+                class="flex shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors"
                 :class="[
+                  props.stacked ? 'size-8' : 'size-4',
                   habit.completedDates.includes(day.date)
                     ? 'border-fg/40 bg-fg/20'
                     : 'border-fg/20 hover:border-fg/40',
@@ -667,8 +740,15 @@ const doneTodayCount = computed(() =>
                 <UIcon
                   v-if="habit.completedDates.includes(day.date)"
                   name="i-lucide-check"
-                  class="text-fg/80 size-2.5"
+                  class="text-fg/80"
+                  :class="props.stacked ? 'size-4' : 'size-2.5'"
                 />
+                <span
+                  v-else-if="props.stacked"
+                  class="text-[11px]"
+                  :class="day.date === today ? 'text-fg/75' : 'text-fg/45'"
+                  >{{ day.label }}</span
+                >
               </button>
             </UTooltip>
           </div>
@@ -676,7 +756,7 @@ const doneTodayCount = computed(() =>
           <UTooltip text="Current streak · view year">
             <button
               type="button"
-              class="hover:text-fg/90 flex w-8 cursor-pointer items-center justify-end gap-0.5 text-xs tabular-nums transition-colors"
+              class="hover:text-fg/90 touch-hit flex w-8 cursor-pointer items-center justify-end gap-0.5 text-xs tabular-nums transition-colors"
               :class="streakFor(habit) > 0 ? 'text-fg/70' : 'text-fg/35'"
               @click="openYear(habit)"
             >
@@ -687,8 +767,9 @@ const doneTodayCount = computed(() =>
 
           <button
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 transition-colors"
-            @click="deleteHabit(habit.id)"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit transition-colors"
+            :aria-label="`Delete ${habit.name}`"
+            @click="pendingDelete = habit"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />
           </button>

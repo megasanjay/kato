@@ -200,7 +200,11 @@ const dateLabel = (date: string) =>
       description="Today's photo, who took it, and the ones that came before."
     />
 
-    <UCard class="shrink-0" :ui="{ body: 'p-4 sm:px-6 sm:py-4' }">
+    <!-- Parallax follows the mouse, so the switch does nothing on touch screens. -->
+    <UCard
+      class="shrink-0 pointer-coarse:hidden"
+      :ui="{ body: 'p-4 sm:px-6 sm:py-4' }"
+    >
       <USwitch
         v-model="parallaxEnabled"
         label="Parallax effect"
@@ -230,7 +234,8 @@ const dateLabel = (date: string) =>
     </UCard>
 
     <template v-else>
-      <!-- The photo takes whatever height is left, so the page never scrolls. -->
+      <!-- On desktop the photo takes whatever height is left, so the page never
+           scrolls. On phones the page scrolls and the photo keeps a 4:3 frame. -->
       <UCard
         as="figure"
         :ui="{
@@ -239,7 +244,7 @@ const dateLabel = (date: string) =>
         }"
       >
         <div
-          class="relative min-h-48 w-full flex-1 bg-cover bg-center"
+          class="relative aspect-[4/3] w-full bg-cover bg-center md:aspect-auto md:min-h-48 md:flex-1"
           :style="placeholderStyle(selected.blurhash)"
         >
           <img

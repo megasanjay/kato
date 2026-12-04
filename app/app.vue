@@ -60,11 +60,24 @@ useHead({
   ],
   meta: [
     { charset: "utf-8" },
-    { name: "viewport", content: "width=device-width, initial-scale=1" },
+    {
+      name: "viewport",
+      content: "width=device-width, initial-scale=1, viewport-fit=cover",
+    },
     {
       name: "theme-color",
       content: colorMode.value === "dark" ? "#18181b" : "#ffffff",
       key: "theme-color",
+    },
+    // Installed to the home screen (see public/site.webmanifest): open
+    // full-screen, with the wallpaper running under a translucent status bar.
+    // The home page pads itself with the safe-area insets.
+    { name: "mobile-web-app-capable", content: "yes" },
+    { name: "apple-mobile-web-app-capable", content: "yes" },
+    { name: "apple-mobile-web-app-title", content: "Kato" },
+    {
+      name: "apple-mobile-web-app-status-bar-style",
+      content: "black-translucent",
     },
   ],
 });

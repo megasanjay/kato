@@ -76,7 +76,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div
-    class="relative flex h-full items-center justify-center overflow-y-auto px-4 py-16"
+    class="relative flex h-full flex-col overflow-y-auto px-4 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]"
   >
     <UButton
       icon="i-heroicons-home"
@@ -84,11 +84,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       to="/"
       color="neutral"
       variant="outline"
-      class="bg-default/80 absolute top-5 left-1/2 -translate-x-1/2 backdrop-blur-xl"
+      class="bg-default/80 absolute top-[calc(env(safe-area-inset-top)+1.25rem)] left-1/2 -translate-x-1/2 backdrop-blur-xl"
     />
 
     <UCard
-      class="bg-default/90 w-full max-w-sm shadow-2xl"
+      class="bg-default/90 m-auto w-full max-w-sm shadow-2xl"
       :ui="{ body: 'p-6 sm:p-8', footer: 'px-6 py-4 sm:px-8 bg-elevated/50' }"
     >
       <div class="w-full">
@@ -146,8 +146,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
                   name="solar:eye-linear"
                   size="16"
                   class="text-dimmed hover:text-default cursor-pointer transition-colors"
-                  @mousedown="showPassword = true"
-                  @mouseup="showPassword = false"
+                  @pointerdown.prevent="showPassword = true"
+                  @pointerup="showPassword = false"
+                  @pointerleave="showPassword = false"
+                  @pointercancel="showPassword = false"
                 />
               </template>
             </UInput>

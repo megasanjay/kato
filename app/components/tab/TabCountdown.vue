@@ -1,4 +1,10 @@
 <script setup lang="ts">
+// `addOnly` (phone layout): countdowns can be added, but tapping one doesn't
+// open the editor and there's no delete button. Editing stays on desktop.
+const props = withDefaults(defineProps<{ addOnly?: boolean }>(), {
+  addOnly: false,
+});
+
 type RecurrenceUnit = "day" | "week" | "month" | "year";
 
 interface Countdown {
@@ -468,7 +474,7 @@ const deleteCountdown = async (id: string) => {
         <UTooltip text="Add a countdown">
           <button
             type="button"
-            class="text-fg/50 hover:text-fg/80 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="isFull"
             @click="openCreateModal"
           >
@@ -646,7 +652,8 @@ const deleteCountdown = async (id: string) => {
         >
           <button
             type="button"
-            class="min-w-0 flex-1 cursor-pointer text-left"
+            class="min-w-0 flex-1 cursor-pointer text-left disabled:cursor-default"
+            :disabled="props.addOnly"
             @click="openEditModal(countdown)"
           >
             <div class="flex items-baseline justify-between gap-3">
@@ -688,8 +695,9 @@ const deleteCountdown = async (id: string) => {
           </button>
 
           <button
+            v-if="!props.addOnly"
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 mt-0.5 shrink-0 cursor-pointer transition-colors"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit mt-0.5 shrink-0 cursor-pointer transition-colors"
             @click="deleteCountdown(countdown.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />

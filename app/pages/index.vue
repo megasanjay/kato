@@ -49,6 +49,7 @@ useHead({
 });
 
 const mounted = ref(false);
+const isMobile = useIsMobile();
 
 const toast = useToast();
 const { loggedIn } = useUserSession();
@@ -96,7 +97,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="parent flex h-full w-full">
+  <div class="h-full w-full">
     <!-- The visible UI renders after mount; this gives crawlers and screen
          readers a server-rendered summary of the page. -->
     <div class="sr-only">
@@ -107,32 +108,37 @@ onBeforeUnmount(() => {
       >
     </div>
 
-    <Transition name="fast-fade-blur" appear mode="out-in">
-      <div
-        v-if="mounted"
-        class="top-center flex flex-col items-center justify-center"
-      >
-        <MainTimeFrame />
+    <!-- Phones get a reduced, swipeable layout built from the same tabs. -->
+    <MainMobileHome v-if="isMobile" />
 
-        <!-- <MainAffirmations /> -->
-      </div>
-    </Transition>
+    <div v-else class="parent flex h-full w-full">
+      <Transition name="fast-fade-blur" appear mode="out-in">
+        <div
+          v-if="mounted"
+          class="top-center flex flex-col items-center justify-center"
+        >
+          <MainTimeFrame />
 
-    <Transition name="fast-fade-blur" appear mode="out-in">
-      <div class="bottom-left wallpaper-vignette">
-        <MainTabs />
-      </div>
-    </Transition>
-
-    <Transition name="fast-fade-blur" appear mode="out-in">
-      <div class="bottom-right flex flex-col items-end justify-end gap-2">
-        <div class="wallpaper-vignette flex flex-col items-end gap-2">
-          <MainStaticCountdown />
-
-          <MainNavigationButtons />
+          <!-- <MainAffirmations /> -->
         </div>
-      </div>
-    </Transition>
+      </Transition>
+
+      <Transition name="fast-fade-blur" appear mode="out-in">
+        <div class="bottom-left wallpaper-vignette">
+          <MainTabs />
+        </div>
+      </Transition>
+
+      <Transition name="fast-fade-blur" appear mode="out-in">
+        <div class="bottom-right flex flex-col items-end justify-end gap-2">
+          <div class="wallpaper-vignette flex flex-col items-end gap-2">
+            <MainStaticCountdown />
+
+            <MainNavigationButtons />
+          </div>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>
 
