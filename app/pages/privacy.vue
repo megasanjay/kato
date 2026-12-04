@@ -8,7 +8,7 @@ useSeoMeta({
   description: "What Kato collects, why, and how to delete it.",
 });
 
-const lastUpdated = "November 30, 2026";
+const lastUpdated = "December 3, 2026";
 
 const intro =
   "Kato is built to collect as little about you as possible. We don't ask for your email address, show ads, or sell or share your data. This page explains what we do keep and why.";
@@ -32,23 +32,32 @@ const sections: LegalSection[] = [
   },
   {
     title: "3. Cookies and browser storage",
-    body: [
-      "Kato doesn't use advertising or tracking cookies. It uses:",
-    ],
+    body: ["Kato doesn't use advertising or tracking cookies. It uses:"],
     list: [
       "A session cookie that keeps you signed in. It is encrypted and expires after 30 days.",
       "A cookie that remembers your Pomodoro timer for up to a day, so it keeps running if you reload the page.",
-      "Your browser's local storage to remember light or dark mode, including a manual override for the current day.",
+      "Your browser's local storage to remember light or dark mode, including a manual override for the current day, and, on a phone, which tab you last had open.",
     ],
   },
   {
-    title: "4. Analytics",
+    title: "4. Motion sensors",
+    body: [
+      "If wallpaper parallax is on and you use Kato on a phone or tablet, Kato reads your device's tilt (its orientation sensor) so the wallpaper can move with it. These readings are used only on your device to draw the wallpaper. They are never sent to Kato's servers or anyone else, and they aren't stored.",
+      [
+        "Some browsers, such as Safari on iPhone, ask before sharing this. If you say no, the wallpaper simply stays still. You can turn parallax off at any time in ",
+        { label: "wallpaper settings", to: "/settings/wallpaper" },
+        ".",
+      ],
+    ],
+  },
+  {
+    title: "5. Analytics",
     body: [
       "We use Umami, a privacy-focused analytics tool that we host ourselves, to see how Kato is used overall: which pages are visited, the referring site, and your browser, operating system, device type and country. Umami doesn't use cookies, doesn't store your IP address and doesn't follow you across other websites. The data never goes to a third-party analytics company.",
     ],
   },
   {
-    title: "5. Services Kato loads from",
+    title: "6. Services Kato loads from",
     body: [
       "Some parts of Kato are loaded directly by your browser from other services. Like any website, they receive your IP address and basic browser information when they do:",
     ],
@@ -58,14 +67,14 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "6. RSS feeds and sharing",
+    title: "7. RSS feeds and sharing",
     body: [
       "Kato's server fetches the RSS feeds you subscribe to, so the sites behind those feeds don't see your visits to Kato. When you open an article, you go to that site directly and its own privacy policy applies.",
       "If you share a habit streak on X, Kato opens X's post screen and nothing is posted unless you choose to. Anything you share there is covered by X's privacy policy.",
     ],
   },
   {
-    title: "7. Keeping and deleting your data",
+    title: "8. Keeping and deleting your data",
     body: [
       "We keep your account and content for as long as your account exists.",
       [
@@ -77,13 +86,13 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "8. Security",
+    title: "9. Security",
     body: [
       "Passwords are hashed with Argon2id, sessions are encrypted, and you can protect your account with two-factor authentication. No system is perfectly secure, but we work to keep your data safe.",
     ],
   },
   {
-    title: "9. Changes to this policy",
+    title: "10. Changes to this policy",
     body: [
       "We may update this policy as Kato changes. When we do, we will update the date at the top of this page. Continuing to use Kato after an update means you accept the revised policy.",
     ],
