@@ -6,6 +6,8 @@ Most new tab pages are noisy: headlines, shortcuts, ads and suggestions you neve
 
 Try it at **[kato.day](https://kato.day)**. It's free, and you can start without an account.
 
+[![Kato - A calm new tab page with todos, habits and RSS | Product Hunt](https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1342921&theme=light&t=1796366372631)](https://www.producthunt.com/products/kato-4?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kato-4)
+
 ## What you get
 
 - **A calming wallpaper** that fills the screen and gently moves with your mouse, or with your phone as you tilt it. Kato switches between light and dark mode to suit it.

@@ -19,7 +19,6 @@ logs
 .fleet
 .idea
 .vscode/
-example_posters/
 
 # Local env files
 .env
@@ -34,5 +33,5 @@ database.sqlite
 # Prisma generated files
 shared/generated/*
 
-# Automated poster extraction
-merged/
+# Local development files
+.dev.local/

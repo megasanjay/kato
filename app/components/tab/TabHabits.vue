@@ -133,17 +133,30 @@ const yearWeeks = computed<YearCell[][]>(() => {
   );
 });
 
+// A month label is about three week columns wide.
+const MONTH_LABEL_MIN_WEEKS = 3;
+
 // Month label above the first week column that starts in a new month.
-const yearMonthLabels = computed(() =>
-  yearWeeks.value.map((week, i) => {
+const yearMonthLabels = computed(() => {
+  const labels = yearWeeks.value.map((week, i) => {
     const month = week[0]!.date.slice(0, 7);
     const prevMonth = yearWeeks.value[i - 1]?.[0]!.date.slice(0, 7);
 
     return i === 0 || month !== prevMonth
       ? dayjs(week[0]!.date).format("MMM")
       : "";
-  }),
-);
+  });
+
+  // The first column is always labelled, so drop it when the next month starts
+  // too soon after; otherwise the two labels overlap (e.g. "Nov" and "Dec").
+  const nextLabel = labels.findIndex((label, i) => i > 0 && label !== "");
+
+  if (nextLabel !== -1 && nextLabel < MONTH_LABEL_MIN_WEEKS) {
+    labels[0] = "";
+  }
+
+  return labels;
+});
 
 const yearStats = computed(() => {
   const habit = yearHabit.value;

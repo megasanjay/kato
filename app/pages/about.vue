@@ -144,9 +144,8 @@ const features: Feature[] = [
       "A full-screen photo behind everything, that can gently move with your mouse, or your phone's tilt. Kato switches between light and dark mode to suit it.",
   },
   {
-    name: "Clock and daily affirmation",
-    description:
-      "The time, front and centre, with a short affirmation that changes each day.",
+    name: "Clock",
+    description: "The time and date, big and clear, front and centre.",
   },
   {
     name: "To Do",
@@ -292,6 +291,28 @@ const segmentsOf = (paragraph: LegalParagraph) =>
           the time, a calming wallpaper and the things you care about: todos,
           habits, notes, a Pomodoro timer, countdowns and your RSS feeds.
         </p>
+
+        <a
+          href="https://www.producthunt.com/products/kato-4?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kato-4"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-6 inline-block"
+        >
+          <img
+            alt="Kato - A calm new tab page with todos, habits and RSS | Product Hunt"
+            width="250"
+            height="54"
+            class="dark:hidden"
+            src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1342921&theme=light&t=1796366372631"
+          />
+          <img
+            alt="Kato - A calm new tab page with todos, habits and RSS | Product Hunt"
+            width="250"
+            height="54"
+            class="hidden dark:block"
+            src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1342921&theme=dark&t=1796366372631"
+          />
+        </a>
 
         <section class="mt-10">
           <h2 class="text-highlighted text-lg font-semibold">
