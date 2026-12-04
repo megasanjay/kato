@@ -11,7 +11,6 @@ export default defineEventHandler(async (event) => {
 
   const body = await readValidatedBody(event, schema.parse);
 
-  // upsert current view for the user with the new tab name
   const updateView = await prisma.currentView.upsert({
     where: {
       userId: user.id,

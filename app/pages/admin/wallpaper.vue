@@ -535,7 +535,6 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
         </div>
       </div>
 
-      <!-- Today spotlight -->
       <section v-if="todayWallpaper" class="space-y-3">
         <h2 class="text-highlighted text-sm font-semibold">Today</h2>
 
@@ -666,7 +665,6 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
         </div>
       </section>
 
-      <!-- Schedule -->
       <section class="space-y-6">
         <div
           class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
@@ -955,7 +953,6 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
       </section>
     </template>
 
-    <!-- Full-size preview -->
     <UModal
       v-model:open="previewOpen"
       fullscreen

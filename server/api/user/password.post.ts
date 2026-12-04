@@ -1,5 +1,5 @@
-// User endpoint that changes the current user's password. Only allowed once
-// two-factor auth is set up; requires the current password and a valid code.
+// Only allowed once two-factor auth is set up. Requires the current password
+// and a valid code.
 import { z } from "zod";
 
 const changePasswordSchema = z.object({

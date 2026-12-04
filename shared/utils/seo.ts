@@ -5,7 +5,7 @@ export const SITE_NAME = "Kato";
 export const SITE_DESCRIPTION =
   "Kato is a calm, free new tab page with a calming wallpaper, a clock, todos, habits, notes, a Pomodoro timer, countdowns and your RSS feeds.";
 
-// Public pages worth listing in the sitemap.
+/** Public pages worth listing in the sitemap. */
 export const SITEMAP_PATHS: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/about", priority: 0.8 },
@@ -15,7 +15,7 @@ export const SITEMAP_PATHS: { path: string; priority: number }[] = [
   { path: "/terms", priority: 0.2 },
 ];
 
-// Private or account-only paths that crawlers should skip.
+/** Private or account-only paths that crawlers should skip. */
 export const ROBOTS_DISALLOW = [
   "/api/",
   "/admin",

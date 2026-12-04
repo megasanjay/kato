@@ -1,4 +1,3 @@
-// Updates any subset of the signed-in user's display preferences.
 import { z } from "zod";
 
 const preferencesSchema = z

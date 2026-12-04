@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// Public About / FAQ page: explains what Kato is, how to make it the browser's
-// new tab page, and answers common questions.
 import type { LegalParagraph } from "~/utils/legal";
 
 import { useClipboard } from "@vueuse/core";

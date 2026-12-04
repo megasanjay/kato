@@ -15,8 +15,10 @@ const pruneExpired = (now: number) => {
   }
 };
 
-// Counts one hit against `key` and throws 429 once `limit` hits have been made
-// within `windowMs`.
+/**
+ * Counts one hit against `key` and throws 429 once `limit` hits have been made
+ * within `windowMs`.
+ */
 export const enforceRateLimit = (
   key: string,
   limit: number,

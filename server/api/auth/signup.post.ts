@@ -1,4 +1,3 @@
-// Auth endpoint that registers a new user account.
 import { z } from "zod";
 
 const signupSchema = z.object({

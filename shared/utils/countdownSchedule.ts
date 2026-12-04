@@ -60,8 +60,10 @@ export const getCountdownNextTarget = (
   return nextTargetAt;
 };
 
-// Display order: upcoming first (soonest next occurrence first), completed
-// last, ties broken by title.
+/**
+ * Display order: upcoming first (soonest next occurrence first), completed
+ * last, ties broken by title.
+ */
 export const compareCountdowns = (
   left: { title: string; remainingMs: number; isComplete: boolean },
   right: { title: string; remainingMs: number; isComplete: boolean },

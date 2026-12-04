@@ -1,8 +1,6 @@
-/**
- * Fetching, parsing and storing RSS/Atom feeds. Auto-imported in server code,
- * and also imported directly by scripts/refresh-rss-feeds.ts, so it must only
- * use explicit imports and take the Prisma client as an argument.
- */
+// Fetching, parsing and storing RSS/Atom feeds. Auto-imported in server code,
+// and also imported directly by scripts/refresh-rss-feeds.ts, so it must only
+// use explicit imports and take the Prisma client as an argument.
 import { lookup as dnsLookup } from "node:dns";
 import type { LookupAddress, LookupOptions } from "node:dns";
 import { get as httpGet } from "node:http";
@@ -84,12 +82,10 @@ const isBlockedAddress = (address: string): boolean => {
   return family === 4 ? blockedAddresses.check(address, "ipv4") : true;
 };
 
-/**
- * DNS lookup for outgoing feed requests that refuses non-public addresses.
- * Node's socket calls this to resolve the host it is about to connect to, so
- * the checked address is the one used: a hostname can't pass a check with a
- * public IP and then rebind to a private one for the real connection.
- */
+// DNS lookup for outgoing feed requests that refuses non-public addresses.
+// Node's socket calls this to resolve the host it is about to connect to, so
+// the checked address is the one used: a hostname can't pass a check with a
+// public IP and then rebind to a private one for the real connection.
 const publicOnlyLookup = ((
   hostname: string,
   options: LookupOptions,
@@ -121,7 +117,7 @@ const publicOnlyLookup = ((
   });
 }) as typeof dnsLookup;
 
-/** Throws unless the URL is http(s) and not a literal non-public IP. */
+// Throws unless the URL is http(s) and not a literal non-public IP.
 const assertFetchableUrl = (url: URL): void => {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`Unsupported protocol ${url.protocol}`);
@@ -161,7 +157,7 @@ const requestOnce = (url: URL, signal: AbortSignal): Promise<FetchResult> =>
     request.on("error", reject);
   });
 
-/** Reads a response body as text, failing once it passes MAX_FEED_BYTES. */
+// Reads a response body as text, failing once it passes MAX_FEED_BYTES.
 const readLimitedText = async (body: IncomingMessage): Promise<string> => {
   const declared = Number(body.headers["content-length"]);
 
@@ -187,11 +183,9 @@ const readLimitedText = async (body: IncomingMessage): Promise<string> => {
   return Buffer.concat(chunks).toString("utf8");
 };
 
-/**
- * Downloads a feed URL as text, following up to MAX_REDIRECTS redirects. Every
- * hop goes through the same SSRF checks, and the whole download (redirects
- * included) shares one timeout.
- */
+// Downloads a feed URL as text, following up to MAX_REDIRECTS redirects. Every
+// hop goes through the same SSRF checks, and the whole download (redirects
+// included) shares one timeout.
 const fetchPublicText = async (raw: string): Promise<string> => {
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   let url = new URL(raw);
@@ -218,7 +212,7 @@ const fetchPublicText = async (raw: string): Promise<string> => {
   throw new Error("Too many redirects");
 };
 
-/** Keeps only absolute http(s) links, so a feed can't plant javascript: URLs. */
+// Keeps only absolute http(s) links, so a feed can't plant javascript: URLs.
 const sanitizeLink = (raw: string): string => {
   try {
     const url = new URL(raw);
@@ -266,11 +260,9 @@ const NAMED_ENTITIES: Record<string, string> = {
   eacute: "é",
 };
 
-/**
- * Decodes HTML entities in one pass, so "&amp;lt;" becomes "&lt;" rather than
- * "<". Feeds often put entities inside CDATA, where the XML parser leaves them
- * as-is. Unknown or invalid entities are kept as written.
- */
+// Decodes HTML entities in one pass, so "&amp;lt;" becomes "&lt;" rather than
+// "<". Feeds often put entities inside CDATA, where the XML parser leaves them
+// as-is. Unknown or invalid entities are kept as written.
 const decodeEntities = (text: string): string =>
   text.replace(/&(#\d+|#x[\da-f]+|[a-z]+\d*);/gi, (match, entity: string) => {
     if (entity[0] === "#") {
@@ -390,7 +382,7 @@ const extractLink = (item: Parser.Item): string => {
   );
 };
 
-/** Identifies an item across refreshes: by link, or title + date when there is none. */
+// Identifies an item across refreshes: by link, or title + date when there is none.
 const itemKey = (item: { link: string; title: string; pubDate: Date }) => {
   const link = item.link.trim();
 

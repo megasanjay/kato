@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Root app shell responsible for global document metadata and page rendering.
 const colorMode = useColorMode();
 
 // Kato's color mode follows the day's wallpaper (bright photo -> light mode,

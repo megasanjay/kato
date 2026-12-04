@@ -1,4 +1,3 @@
-// Auth endpoint that validates credentials and creates a logged-in user session.
 // Two-factor codes aren't needed to log in; they protect password changes and
 // resets instead.
 import { z } from "zod";
@@ -24,7 +23,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Get the user from the database
   const user = await prisma.user.findUnique({
     where: {
       username: body.data.username,
@@ -38,7 +36,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Create a new session for the user
   const userData = {
     id: user.id,
     username: user.username,

@@ -365,7 +365,6 @@ const unsubscribe = async (feed: RssSubscription) => {
       </div>
     </UCard>
 
-    <!-- Subscriptions -->
     <section class="space-y-3">
       <div>
         <h2 class="text-highlighted text-base font-semibold">Your feeds</h2>
@@ -541,7 +540,6 @@ const unsubscribe = async (feed: RssSubscription) => {
       </ul>
     </section>
 
-    <!-- Latest posts -->
     <section v-if="subscriptions.length || items.length" class="space-y-3">
       <div>
         <h2 class="text-highlighted text-base font-semibold">Latest posts</h2>

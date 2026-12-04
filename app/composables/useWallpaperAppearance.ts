@@ -3,7 +3,9 @@
 import type { WallpaperColorMode } from "#shared/utils/wallpaperColorMode";
 import type { WallpaperOrientation } from "#shared/utils/wallpaperOrientation";
 
-// Stores a manual override as "YYYY-MM-DD:light|dark"; it expires with the day's wallpaper.
+/**
+ * Stores a manual override as "YYYY-MM-DD:light|dark"; it expires with the day's wallpaper.
+ */
 export const COLOR_MODE_OVERRIDE_KEY = "kato-color-mode-override";
 
 // Must match @nuxtjs/color-mode's storageKey (the module default).

@@ -540,7 +540,6 @@ const toggleBypassCache = async (feed: AdminRssFeed) => {
       </section>
     </template>
 
-    <!-- Details -->
     <USlideover
       v-model:open="detailsOpen"
       :title="selectedFeed ? feedName(selectedFeed) : ''"

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Landing page that fades in the time-focused home experience.
 const { siteUrl } = useRuntimeConfig().public;
 
 useSeoMeta({
@@ -119,8 +118,6 @@ onBeforeUnmount(() => {
           class="top-center flex flex-col items-center justify-center"
         >
           <MainTimeFrame />
-
-          <!-- <MainAffirmations /> -->
         </div>
       </Transition>
 
@@ -165,7 +162,6 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   justify-content: flex-start;
   min-height: 0;
-  /* border: 1px solid; */
 }
 .bottom-right {
   grid-area: 7 / 8 / 12 / 12;

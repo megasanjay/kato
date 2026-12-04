@@ -1,4 +1,3 @@
-// Factory for Kysely database connections derived from the DATABASE_URL setting.
 import { Kysely } from "kysely";
 import { PostgresJSDialect } from "kysely-postgres-js";
 import postgres from "postgres";
@@ -9,23 +8,12 @@ export default function () {
   const url = new URL(urlString);
 
   const config = {
-    database: url.pathname.slice(1), // Remove leading slash
+    database: url.pathname.slice(1),
     host: url.hostname,
     password: url.password,
     port: url.port,
     user: url.username,
   };
-
-  // const dialect = new PostgresDialect({
-  //   pool: new Pool({
-  //     database: process.env.DATABASE_NAME,
-  //     host: process.env.DATABASE_HOST,
-  //     max: 10,
-  //     password: process.env.DATABASE_PASSWORD,
-  //     port: parseInt(process.env.DATABASE_PORT || "5432"),
-  //     user: process.env.DATABASE_USER,
-  //   }),
-  // });
 
   const dialect = new PostgresJSDialect({
     postgres: postgres({

@@ -9,7 +9,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Get the user from the session
   const { user } = session;
 
   if (!user) {
@@ -19,7 +18,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Check if the user is an admin
   if (!user.admin) {
     throw createError({
       message: "Forbidden",

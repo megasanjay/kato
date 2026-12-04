@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// Protected profile page: edit your name, change your password, set up
-// authenticator-app (TOTP) two-factor authentication, clear what's saved on this
-// device and delete the account.
 import { z } from "zod";
 import type { FormSubmitEvent } from "#ui/types";
 
@@ -47,7 +44,7 @@ const avatarUrl = computed(() =>
     : undefined,
 );
 
-/* ---------------------------------------------------------------- Name -- */
+// ---- Name ----
 
 const nameSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(100),
@@ -87,7 +84,7 @@ async function saveName(event: FormSubmitEvent<NameSchema>) {
     });
 }
 
-/* ------------------------------------------------------- 2FA setup ----- */
+// ---- 2FA setup ----
 
 const setupOpen = ref(false);
 const setupLoading = ref(false);
@@ -160,7 +157,7 @@ async function copySecret() {
   setTimeout(() => (secretCopied.value = false), 2000);
 }
 
-/* ----------------------------------------------------- 2FA disable ----- */
+// ---- 2FA disable ----
 
 const disableOpen = ref(false);
 const disableLoading = ref(false);
@@ -197,7 +194,7 @@ async function confirmDisable() {
     });
 }
 
-/* -------------------------------------------------- Change password ---- */
+// ---- Change password ----
 
 const passwordOpen = ref(false);
 const passwordLoading = ref(false);
@@ -260,7 +257,7 @@ async function changePassword() {
     });
 }
 
-/* ---------------------------------------------- Clear device data ---- */
+// ---- Clear device data ----
 
 const clearDeviceOpen = ref(false);
 const clearDeviceLoading = ref(false);
@@ -273,7 +270,7 @@ async function confirmClearDevice() {
   await clearDeviceData();
 }
 
-/* --------------------------------------------------- Delete account ---- */
+// ---- Delete account ----
 
 const deleteOpen = ref(false);
 const deleteLoading = ref(false);
@@ -375,7 +372,6 @@ async function confirmDelete() {
           </div>
         </div>
 
-        <!-- Name -->
         <div
           class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
         >
@@ -412,7 +408,6 @@ async function confirmDelete() {
           </UForm>
         </div>
 
-        <!-- Security -->
         <div
           class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
         >
@@ -460,7 +455,6 @@ async function confirmDelete() {
               />
             </div>
 
-            <!-- Password -->
             <div
               class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
@@ -551,7 +545,6 @@ async function confirmDelete() {
       </div>
     </UContainer>
 
-    <!-- Two-factor setup -->
     <UModal
       v-model:open="setupOpen"
       title="Set up two-factor authentication"
@@ -631,7 +624,6 @@ async function confirmDelete() {
       </template>
     </UModal>
 
-    <!-- Two-factor disable -->
     <UModal
       v-model:open="disableOpen"
       title="Turn off two-factor authentication"
@@ -666,7 +658,6 @@ async function confirmDelete() {
       </template>
     </UModal>
 
-    <!-- Change password -->
     <UModal v-model:open="passwordOpen" title="Change password">
       <template #body>
         <UForm
@@ -716,7 +707,6 @@ async function confirmDelete() {
       </template>
     </UModal>
 
-    <!-- Clear device data -->
     <UModal
       v-model:open="clearDeviceOpen"
       title="Clear data on this device?"
@@ -762,7 +752,6 @@ async function confirmDelete() {
       </template>
     </UModal>
 
-    <!-- Delete account -->
     <UModal
       v-model:open="deleteOpen"
       title="Delete your account?"

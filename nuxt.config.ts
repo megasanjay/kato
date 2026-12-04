@@ -1,4 +1,3 @@
-// Central Nuxt configuration for modules, runtime settings, and Vite tuning.
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-01-16",
@@ -84,12 +83,13 @@ export default defineNuxtConfig({
     optimizeDeps: {
       // Ships its own wasm/model assets that pre-bundling would break.
       exclude: ["img-auto-parallax", "onnxruntime-web"],
+      // CommonJS packages that need converting before the browser can load them.
       include: [
-        "dayjs", // CJS
-        "dayjs/plugin/updateLocale", // CJS
-        "dayjs/plugin/relativeTime", // CJS
-        "dayjs/plugin/dayOfYear", // CJS
-        "dayjs/plugin/utc", // CJS
+        "dayjs",
+        "dayjs/plugin/updateLocale",
+        "dayjs/plugin/relativeTime",
+        "dayjs/plugin/dayOfYear",
+        "dayjs/plugin/utc",
         "@faker-js/faker",
         "blurhash",
       ],

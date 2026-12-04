@@ -9,7 +9,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Get the user from the session
   const { user } = session;
 
   if (!user) {

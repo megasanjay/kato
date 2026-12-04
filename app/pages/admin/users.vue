@@ -495,7 +495,6 @@ const tabLabel = (value: string | null) =>
       </section>
     </template>
 
-    <!-- Details -->
     <USlideover
       v-model:open="detailsOpen"
       :title="selectedUser ? displayName(selectedUser) : ''"

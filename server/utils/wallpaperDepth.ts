@@ -41,8 +41,10 @@ export const generateWallpaperDepthMap = async (
   return new Uint8Array(png);
 };
 
-// A wallpaper without a depth map still works (the home page shows it flat),
-// so a failed generation is logged and skipped rather than aborting the caller.
+/**
+ * A wallpaper without a depth map still works (the home page shows it flat),
+ * so a failed generation is logged and skipped rather than aborting the caller.
+ */
 export const tryGenerateWallpaperDepthMap = async (
   wallpaperUrl: string,
 ): Promise<Uint8Array<ArrayBuffer> | null> => {

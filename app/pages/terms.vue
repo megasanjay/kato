@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Public Terms of Service page linked from the login and signup flows.
 import type { LegalSection } from "~/utils/legal";
 
 useSeoMeta({

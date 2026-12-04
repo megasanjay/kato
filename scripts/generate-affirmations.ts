@@ -1,8 +1,5 @@
-/**
- * Generates short-term affirmation records and prunes stale entries.
- */
-
-// Import the required modules.
+// Makes sure today and the next two days have an affirmation, and deletes
+// ones older than 60 days.
 import "dotenv/config";
 import dayjs from "dayjs";
 import { PrismaClient } from "../shared/generated/client";
@@ -64,8 +61,6 @@ const main = async () => {
   await generateAffirmation(tomorrow);
   await generateAffirmation(dayAfterTomorrow);
 
-  // Delete old affirmations from database (older than 60 days)
-
   console.log("Deleting old affirmations...");
 
   const sixtyDaysAgo = now.subtract(60, "day").format("YYYY-MM-DD");
@@ -80,7 +75,6 @@ const main = async () => {
 
   console.log(`Deleted ${oldAffirmations.count} affirmations`);
 
-  // Exit the script
   process.exit(0);
 };
 

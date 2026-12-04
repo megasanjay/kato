@@ -178,7 +178,6 @@ const usersAtOrNearLimit = computed(() =>
     </div>
 
     <template v-else>
-      <!-- Users -->
       <section class="space-y-3">
         <h2 class="text-highlighted text-sm font-semibold">Users</h2>
 
@@ -297,7 +296,6 @@ const usersAtOrNearLimit = computed(() =>
         </div>
       </section>
 
-      <!-- Content -->
       <section class="space-y-3">
         <div class="flex items-baseline justify-between gap-2">
           <h2 class="text-highlighted text-sm font-semibold">Content</h2>
@@ -380,7 +378,6 @@ const usersAtOrNearLimit = computed(() =>
         </div>
       </section>
 
-      <!-- Health -->
       <section class="space-y-3">
         <h2 class="text-highlighted text-sm font-semibold">Health</h2>
 

@@ -63,7 +63,7 @@ const selected = computed(
     null,
 );
 
-/** Adds or replaces query params on a URL, leaving it untouched if it can't be parsed. */
+// Adds or replaces query params on a URL, leaving it untouched if it can't be parsed.
 const withParams = (url: string, params: Record<string, string>) => {
   try {
     const parsed = new URL(url);
@@ -92,7 +92,7 @@ const capitalize = (text: string) =>
 const locationOf = (wallpaper: Wallpaper) =>
   [wallpaper.city, wallpaper.country].filter(Boolean).join(", ");
 
-/** Shows the portfolio button only when it points somewhere other than the Unsplash profile. */
+// Shows the portfolio button only when it points somewhere other than the Unsplash profile.
 const hasSeparatePortfolio = (wallpaper: Wallpaper) => {
   const portfolio = wallpaper.portfolioUrl?.trim();
 

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// Public Privacy Policy page linked from the login and signup flows and the
-// Terms of Service.
 import type { LegalSection } from "~/utils/legal";
 
 useSeoMeta({

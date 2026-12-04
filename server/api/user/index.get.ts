@@ -1,4 +1,3 @@
-// User endpoint that returns the current authenticated user's profile.
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event);
 

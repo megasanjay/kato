@@ -1,6 +1,5 @@
-// Auth endpoint that resets a forgotten password. The user proves who they are
-// with a code from their authenticator app, so this only works for accounts
-// with two-factor authentication enabled.
+// The user proves who they are with a code from their authenticator app, so
+// this only works for accounts with two-factor authentication enabled.
 import { z } from "zod";
 
 const forgotPasswordSchema = z.object({

@@ -1,8 +1,6 @@
-/**
- * Run daily by .github/workflows/refreshRssFeeds.yml.
- * Refreshes stale and bypass-cache feeds, then keeps only the latest items per
- * feed. Feeds the app already refreshed recently are skipped.
- */
+// Run daily by .github/workflows/refreshRssFeeds.yml.
+// Refreshes stale and bypass-cache feeds, then keeps only the latest items per
+// feed. Feeds the app already refreshed recently are skipped.
 
 import "dotenv/config";
 import { PrismaClient } from "../shared/generated/client";

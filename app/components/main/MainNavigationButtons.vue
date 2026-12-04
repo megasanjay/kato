@@ -136,7 +136,6 @@ const handleLogout = async () => {
       </template>
 
       <template #placeholder>
-        <!-- this will be rendered on server side -->
         <UIcon name="svg-spinners:pulse-rings-3" class="text-fg/60 size-5" />
       </template>
     </AuthState>

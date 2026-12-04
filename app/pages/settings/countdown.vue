@@ -180,7 +180,6 @@ const selectStyle = (value: StaticCountdownStyle) => {
         </Transition>
       </UCard>
 
-      <!-- Interval -->
       <section class="space-y-3">
         <div>
           <h2 class="text-highlighted text-base font-semibold">Interval</h2>
@@ -256,7 +255,6 @@ const selectStyle = (value: StaticCountdownStyle) => {
         </div>
       </section>
 
-      <!-- Style -->
       <section class="space-y-3">
         <div>
           <h2 class="text-highlighted text-base font-semibold">Style</h2>

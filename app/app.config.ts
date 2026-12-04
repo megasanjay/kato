@@ -1,4 +1,3 @@
-// Nuxt UI theme defaults shared across the application.
 // Floating surfaces (cards, modals, popovers, tooltips) use semantic color
 // tokens with a frosted treatment so they read well on top of the daily
 // wallpaper in both light and dark mode.

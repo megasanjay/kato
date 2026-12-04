@@ -1,5 +1,4 @@
-// User endpoint that updates the current user's name and refreshes the session
-// so the new name shows up immediately.
+// Refreshes the session too, so the new name shows up immediately.
 import { z } from "zod";
 
 const updateProfileSchema = z.object({
