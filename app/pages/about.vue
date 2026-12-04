@@ -141,7 +141,7 @@ const features: Feature[] = [
   {
     name: "A new wallpaper every day",
     description:
-      "A fresh full-screen photo greets you each morning, with an optional parallax effect. Kato switches between light and dark mode to suit it.",
+      "A fresh full-screen photo greets you each morning, with an optional parallax effect that follows your mouse, or your phone's tilt. Kato switches between light and dark mode to suit it.",
   },
   {
     name: "Clock and daily affirmation",
@@ -219,12 +219,13 @@ const faqs: FaqItem[] = [
         { label: "wallpaper settings", to: "/settings/wallpaper" },
         ".",
       ],
+      "On a computer the wallpaper follows your mouse. On a phone it follows how you tilt the phone. Safari on iPhone asks for permission to use motion first; if you say no, the wallpaper just stays still.",
     ],
   },
   {
     label: "How do I switch between light and dark mode?",
     answer: [
-      "Kato picks light or dark mode to suit each day's wallpaper. Use the sun and moon button in the bottom right corner to switch. Your choice lasts until the wallpaper changes the next day.",
+      "Kato picks light or dark mode to suit each day's wallpaper. Use the sun and moon button in the bottom right corner to switch, or on a phone, the menu in the top right corner. Your choice lasts until the wallpaper changes the next day.",
     ],
   },
   {
@@ -236,7 +237,8 @@ const faqs: FaqItem[] = [
   {
     label: "Can I use Kato on my phone?",
     answer: [
-      "Yes, Kato works in any modern mobile browser. Most mobile browsers don't let you replace the new tab page, so the easiest option is to add Kato to your home screen from the browser's share or menu button.",
+      "Yes. On a phone, Kato shows a simpler layout: the clock and wallpaper at the top, with To Do, Habits, Countdown and RSS underneath. Swipe left and right, or tap the tabs at the bottom, to move between them. Notes and the Pomodoro timer are only on the desktop layout, and countdowns can be added on your phone but are edited on a computer.",
+      "Most mobile browsers don't let you replace the new tab page, so the best way to use Kato on a phone is to add it to your home screen. It then opens full screen, like an app. On iPhone, open Kato in Safari, tap the Share button and choose “Add to Home Screen”. On Android, open Kato in Chrome, tap the menu button and choose “Add to home screen” or “Install app”.",
     ],
   },
   {

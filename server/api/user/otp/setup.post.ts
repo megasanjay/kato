@@ -31,5 +31,6 @@ export default defineEventHandler(async (event) => {
 
   const qrCode = await QRCode.toDataURL(otpAuthUri, { margin: 1, width: 240 });
 
-  return { qrCode, secret };
+  // otpAuthUri lets a phone hand the secret straight to an authenticator app.
+  return { qrCode, secret, otpAuthUri };
 });

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+withDefaults(defineProps<{ align?: "start" | "end" }>(), { align: "end" });
+
 const now = useNow();
 
 const { data, error } = await useFetch("/api/static-countdown", {
@@ -27,6 +29,7 @@ const progress = computed(() =>
       v-if="progress"
       :progress="progress"
       :display-style="displayStyle"
+      :align="align"
     />
   </div>
 </template>

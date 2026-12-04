@@ -14,7 +14,7 @@ const prisma = new PrismaClient({ adapter });
 
 // Keep in sync with runtimeConfig.public.limits.rss in nuxt.config.ts.
 const RSS_LIMITS = {
-  itemsPerFeed: 20,
+  itemsPerFeed: 100,
   feedTitleMaxLength: 200,
   itemTitleMaxLength: 500,
   itemDescriptionMaxLength: 1000,

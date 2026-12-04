@@ -119,7 +119,7 @@ export default defineEventHandler(async (event) => {
   const items = await prisma.rssFeedItem.findMany({
     where: { feedId: feed.id },
     orderBy: { pubDate: "desc" },
-    take: limits.rss.itemsPerFeed,
+    take: limits.rss.itemsShown,
     select: {
       id: true,
       title: true,

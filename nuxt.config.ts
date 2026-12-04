@@ -27,7 +27,6 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     session: {
-      password: process.env.NUXT_APP_SECRET || "",
       maxAge: 60 * 60 * 24 * 30, // 1 month
     },
     // Server-only. OpenRouter tries these models in order, moving on when one
@@ -61,7 +60,10 @@ export default defineNuxtConfig({
         },
         rss: {
           userFeedLimit: 10,
-          itemsPerFeed: 20,
+          // Posts kept per feed in the database (older ones are trimmed).
+          itemsPerFeed: 100,
+          // Posts shown in the feed list, newest first across all feeds.
+          itemsShown: 50,
           staleHours: 6,
           refreshMinutes: 60,
           feedTitleMaxLength: 200,

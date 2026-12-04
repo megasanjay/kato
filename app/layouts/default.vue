@@ -5,7 +5,7 @@ const devMode = process.env.NODE_ENV === "development";
 
 <template>
   <div
-    class="relative flex h-screen w-screen flex-col justify-start overflow-hidden bg-slate-900"
+    class="relative flex h-dvh w-screen flex-col justify-start overflow-hidden bg-slate-900"
     :class="{ 'debug-screens': devMode }"
   >
     <WallpaperImage />

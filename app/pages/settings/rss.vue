@@ -548,8 +548,8 @@ const unsubscribe = async (feed: RssSubscription) => {
         <p class="text-muted text-sm">
           {{
             selectedFeedId
-              ? `The ${limits.rss.itemsPerFeed} most recent posts from this feed.`
-              : `The ${limits.rss.itemsPerFeed} most recent posts across your feeds.`
+              ? `The ${limits.rss.itemsShown} most recent posts from this feed.`
+              : `The ${limits.rss.itemsShown} most recent posts across your feeds.`
           }}
         </p>
       </div>

@@ -90,7 +90,11 @@ async function saveName(event: FormSubmitEvent<NameSchema>) {
 
 const setupOpen = ref(false);
 const setupLoading = ref(false);
-const setupData = ref<{ qrCode: string; secret: string } | null>(null);
+const setupData = ref<{
+  qrCode: string;
+  secret: string;
+  otpAuthUri: string;
+} | null>(null);
 const setupCode = ref("");
 
 async function startSetup() {
@@ -200,7 +204,10 @@ const passwordLoading = ref(false);
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required").max(256),
-    newPassword: z.string().min(8, "Must be at least 8 characters").max(256, "Must be at most 256 characters"),
+    newPassword: z
+      .string()
+      .min(8, "Must be at least 8 characters")
+      .max(256, "Must be at most 256 characters"),
     confirmPassword: z.string(),
     code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
   })
@@ -308,7 +315,9 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <div class="bg-muted/90 h-full overflow-y-auto backdrop-blur-md">
+  <div
+    class="bg-muted/90 h-full overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+  >
     <UContainer class="max-w-3xl py-10 sm:py-14">
       <UButton
         icon="i-heroicons-arrow-left-20-solid"
@@ -323,11 +332,13 @@ async function confirmDelete() {
       <div class="space-y-6">
         <!-- Header -->
         <div
-          class="bg-default ring-default flex items-stretch overflow-hidden rounded-2xl shadow-sm ring"
+          class="bg-default ring-default flex items-center gap-4 overflow-hidden rounded-2xl p-5 shadow-sm ring sm:items-stretch sm:gap-0 sm:p-0"
         >
-          <!-- Avatar fills the card's full height, flush with its left edge. -->
+          <!-- From sm up the avatar fills the card's full height, flush with its
+               left edge. On phones that square would crowd out the name, so it's
+               a small tile inside the padding instead. -->
           <div
-            class="bg-elevated flex aspect-square shrink-0 items-center justify-center self-stretch"
+            class="bg-elevated flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:aspect-square sm:size-auto sm:self-stretch sm:rounded-none"
           >
             <img
               v-if="avatarUrl && !avatarFailed"
@@ -342,7 +353,7 @@ async function confirmDelete() {
             </span>
           </div>
 
-          <div class="flex min-w-0 flex-col justify-center p-6 sm:p-8">
+          <div class="flex min-w-0 flex-col justify-center sm:p-8">
             <h1
               class="text-highlighted font-display truncate text-2xl font-semibold tracking-tight"
             >
@@ -487,8 +498,8 @@ async function confirmDelete() {
               </h2>
 
               <p class="text-muted mt-1 text-sm">
-                Permanently delete your account and everything in it. This
-                can't be undone.
+                Permanently delete your account and everything in it. This can't
+                be undone.
               </p>
             </div>
 
@@ -526,6 +537,18 @@ async function confirmDelete() {
                 class="size-48"
               />
             </div>
+
+            <!-- On a phone the QR code is on the same screen as the
+                 authenticator, so offer to open the app directly. -->
+            <UButton
+              :to="setupData.otpAuthUri"
+              external
+              label="Open in authenticator app"
+              icon="material-symbols:open-in-new"
+              color="neutral"
+              variant="outline"
+              class="pointer-fine:hidden"
+            />
 
             <div class="w-full text-center">
               <p class="text-muted text-xs">Can't scan? Enter this key:</p>
