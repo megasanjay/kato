@@ -124,20 +124,20 @@ const parallaxTrigger = computed(() =>
 
 // iOS only shares the gyro after asking, and only from a tap. The wallpaper
 // sits behind the page, so ask on the first tap anywhere while parallax is
-// showing (at most once per visit; Settings > Wallpaper can ask again).
+// showing, but only the very first time; after that Settings > Wallpaper asks.
 const motion = useMotionPermission();
 
 useEventListener(
   () =>
     showParallax.value &&
     isCoarsePointer.value &&
-    motion.state.value === "unknown" &&
+    motion.shouldAutoAsk() &&
     motion.needsPermission()
       ? document
       : undefined,
   "click",
   () => {
-    if (motion.state.value === "unknown") motion.request();
+    if (motion.shouldAutoAsk()) motion.request();
   },
 );
 
@@ -150,6 +150,8 @@ watch(
 );
 
 onMounted(() => {
+  motion.detectGranted();
+
   const hash = image.value?.blurhash;
   if (hash) paintBlurhash(hash);
 

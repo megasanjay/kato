@@ -5,6 +5,8 @@
 // that library to download (iOS needs the request inside the tap itself). The
 // library picks up the readings once they start arriving.
 
+import { useLocalStorage } from "@vueuse/core";
+
 type MotionPermission = "unknown" | "granted" | "denied";
 
 type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {
@@ -17,6 +19,31 @@ export const useMotionPermission = () => {
     "motion-permission",
     () => "unknown",
   );
+
+  // Remembered across visits so the prompt doesn't come back on every launch
+  // (an installed app starts a fresh visit each time it opens). After the
+  // first ask, only Settings > Wallpaper asks again.
+  const hasAsked = useLocalStorage("kato-motion-asked", false);
+
+  /** True when a tap anywhere may ask: only before the first ask ever. */
+  const shouldAutoAsk = () => !hasAsked.value && state.value === "unknown";
+
+  /**
+   * Notices, without asking, that the gyro is already shared (iOS can keep an
+   * earlier "Allow"): the first real reading marks access as granted.
+   */
+  const detectGranted = () => {
+    if (!needsPermission() || state.value !== "unknown") return;
+
+    const onReading = (event: DeviceOrientationEvent) => {
+      if (event.beta === null && event.gamma === null) return;
+
+      window.removeEventListener("deviceorientation", onReading);
+      if (state.value === "unknown") state.value = "granted";
+    };
+
+    window.addEventListener("deviceorientation", onReading);
+  };
 
   /** True where the browser asks first (iOS Safari). Client-only. */
   const needsPermission = () =>
@@ -36,6 +63,8 @@ export const useMotionPermission = () => {
       return state.value;
     }
 
+    hasAsked.value = true;
+
     try {
       const result = await (
         DeviceOrientationEvent as DeviceOrientationEventWithPermission
@@ -49,5 +78,5 @@ export const useMotionPermission = () => {
     return state.value;
   };
 
-  return { state, needsPermission, request };
+  return { state, needsPermission, request, shouldAutoAsk, detectGranted };
 };
