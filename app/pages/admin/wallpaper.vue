@@ -11,6 +11,7 @@ useSeoMeta({
 type AdminWallpaper = {
   id: string;
   date: string;
+  orientation: "landscape" | "portrait";
   url: string;
   description: string;
   authorName: string;
@@ -134,9 +135,15 @@ const vignetteClass = (wallpaper: AdminWallpaper) =>
     ? "bg-[radial-gradient(circle,transparent_35%,rgba(255,255,255,0.3)_68%,rgba(255,255,255,0.7)_100%)]"
     : "bg-[radial-gradient(circle,transparent_35%,rgba(0,0,0,0.45)_68%,rgba(0,0,0,0.8)_100%)]";
 
-const todayWallpaper = computed(() =>
-  wallpapers.value?.find((wallpaper) => isToday(wallpaper.date)),
-);
+const todayWallpaper = computed(() => {
+  const today = (wallpapers.value ?? []).filter((wallpaper) =>
+    isToday(wallpaper.date),
+  );
+
+  return (
+    today.find((wallpaper) => wallpaper.orientation === "landscape") ?? today[0]
+  );
+});
 
 const stats = computed(() => {
   const list = wallpapers.value ?? [];
@@ -169,8 +176,9 @@ const filterItems = computed(() => [
 ]);
 
 const filteredWallpapers = computed(() => {
+  // Today's landscape photo has its own section; its portrait one stays here.
   const list = (wallpapers.value ?? []).filter(
-    (wallpaper) => !isToday(wallpaper.date),
+    (wallpaper) => wallpaper.id !== todayWallpaper.value?.id,
   );
 
   if (filter.value === "upcoming") {
@@ -759,6 +767,16 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                     size="sm"
                     class="shadow-sm"
                     :label="relativeDay(wallpaper.date)"
+                  />
+
+                  <UBadge
+                    v-if="wallpaper.orientation === 'portrait'"
+                    color="neutral"
+                    variant="solid"
+                    size="sm"
+                    class="shadow-sm"
+                    icon="i-lucide-smartphone"
+                    label="Phone"
                   />
                 </div>
 

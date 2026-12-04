@@ -1,4 +1,5 @@
 import imageThemes from "../../../../../app/assets/data/imageThemes.json";
+import type { WallpaperOrientation } from "#shared/utils/wallpaperOrientation";
 
 type UnsplashPhoto = {
   id: string;
@@ -88,9 +89,10 @@ const findReplacementPhoto = async (
   currentImageId: string,
   accessKey: string,
   theme: string,
+  orientation: WallpaperOrientation,
 ) => {
   const response = await fetch(
-    `https://api.unsplash.com/search/photos?query=${encodeURIComponent(theme)}&orientation=landscape&order_by=latest&per_page=30`,
+    `https://api.unsplash.com/search/photos?query=${encodeURIComponent(theme)}&orientation=${orientation}&order_by=latest&per_page=30`,
     {
       headers: {
         Authorization: `Client-ID ${accessKey}`,
@@ -156,6 +158,7 @@ export default defineEventHandler(async (event) => {
       id: true,
       date: true,
       imageID: true,
+      orientation: true,
     },
   });
 
@@ -169,6 +172,7 @@ export default defineEventHandler(async (event) => {
     currentWallpaper.imageID,
     accessKey,
     theme,
+    parseWallpaperOrientation(currentWallpaper.orientation),
   );
 
   if (!replacementPhoto) {
@@ -222,6 +226,7 @@ export default defineEventHandler(async (event) => {
     select: {
       id: true,
       date: true,
+      orientation: true,
       url: true,
       description: true,
       authorName: true,

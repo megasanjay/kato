@@ -1,6 +1,7 @@
 // Today's wallpaper display settings, plus helpers that keep Kato's color mode
 // in sync with the wallpaper while still letting people override it for the day.
 import type { WallpaperColorMode } from "#shared/utils/wallpaperColorMode";
+import type { WallpaperOrientation } from "#shared/utils/wallpaperOrientation";
 
 // Stores a manual override as "YYYY-MM-DD:light|dark"; it expires with the day's wallpaper.
 export const COLOR_MODE_OVERRIDE_KEY = "kato-color-mode-override";
@@ -10,12 +11,23 @@ const COLOR_MODE_STORAGE_KEY = "nuxt-color-mode";
 
 const useToday = () => useDayjs()().format("YYYY-MM-DD");
 
+/** Phones (the mobile layout) get the portrait wallpaper, everything else landscape. */
+export const useWallpaperOrientation = () => {
+  const isMobile = useIsMobile();
+
+  return computed<WallpaperOrientation>(() =>
+    isMobile.value ? "portrait" : "landscape",
+  );
+};
+
 /** Display settings (color mode) for today's wallpaper, shared via a fixed fetch key. */
 export const useWallpaperAppearance = () => {
   const today = useToday();
+  const orientation = useWallpaperOrientation();
 
   return useFetch(`/api/wallpaper/${today}/appearance`, {
     key: `wallpaper-appearance-${today}`,
+    query: { orientation },
   });
 };
 

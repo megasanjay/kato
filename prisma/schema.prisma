@@ -22,6 +22,9 @@ model Background {
 
     date  String
     theme String
+    // "landscape" (wide screens) or "portrait" (phones). Each day gets one of
+    // each from the same theme; older days may only have the landscape one.
+    orientation String @default("landscape")
 
     blurhash  String
     // Color mode Kato uses while this wallpaper is shown: "light" for bright
@@ -53,6 +56,8 @@ model Background {
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+
+    @@index([date, orientation])
 }
 
 model Affirmation {

@@ -27,6 +27,12 @@ onMounted(() => {
     colorMode.preference = readOverride() ?? wallpaperColorMode.value;
   }
 });
+
+// Switching between the phone and wide layouts swaps the portrait and
+// landscape wallpapers, which can have different color modes.
+watch(wallpaperColorMode, (mode) => {
+  if (mode) colorMode.preference = readOverride() ?? mode;
+});
 useHead({
   htmlAttrs: {
     lang: "en",

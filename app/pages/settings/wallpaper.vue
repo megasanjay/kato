@@ -32,12 +32,14 @@ const UTM_PARAMS = { utm_source: "kato", utm_medium: "referral" };
 const dayjs = useDayjs();
 const toast = useToast();
 const today = dayjs().format("YYYY-MM-DD");
+// Same photos as the home page: portrait on phones, landscape elsewhere.
+const orientation = useWallpaperOrientation();
 
 const { data, error, status } = await useFetch<Wallpaper[]>(
   "/api/wallpaper/recent",
   {
     key: `wallpaper-recent-${today}`,
-    query: { before: today, limit: HISTORY_LENGTH },
+    query: { before: today, limit: HISTORY_LENGTH, orientation },
   },
 );
 

@@ -2,10 +2,12 @@ export default defineEventHandler(async (event) => {
   await isAdmin(event);
 
   const wallpapers = await prisma.background.findMany({
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    // Landscape before portrait within a day.
+    orderBy: [{ date: "desc" }, { orientation: "asc" }, { createdAt: "desc" }],
     select: {
       id: true,
       date: true,
+      orientation: true,
       url: true,
       description: true,
       authorName: true,

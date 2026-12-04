@@ -8,7 +8,10 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const image = await prisma.background.findFirst({
+  const orientation = parseWallpaperOrientation(getQuery(event).orientation);
+
+  const dayWallpapers = await prisma.background.findMany({
+    orderBy: { createdAt: "desc" },
     select: {
       username: true,
       city: true,
@@ -23,11 +26,14 @@ export default defineEventHandler(async (event) => {
       imageID: true,
       theme: true,
       parallax: true,
+      orientation: true,
     },
     where: {
       date,
     },
   });
+
+  const image = pickWallpaperOrientation(dayWallpapers, orientation);
 
   if (!image) {
     throw createError({

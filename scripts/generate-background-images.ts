@@ -6,6 +6,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import imageThemes from "../app/assets/data/imageThemes.json";
 import { getWallpaperColorMode } from "../shared/utils/wallpaperColorMode";
 import { getWallpaperParallax } from "../shared/utils/wallpaperParallax";
+import {
+  WALLPAPER_ORIENTATIONS,
+  type WallpaperOrientation,
+} from "../shared/utils/wallpaperOrientation";
 import { tryGenerateWallpaperDepthMap } from "../server/utils/wallpaperDepth";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -50,23 +54,42 @@ const selectTheme = async (): Promise<string> => {
   return sorted[0].theme;
 };
 
-const generateImage = async (searchDate: string) => {
-  const existing = await prisma.background.findFirst({
+// Fetches the day's wallpapers: a landscape photo for wide screens and a
+// portrait photo for phones, both from the same theme. Only fetches the ones
+// still missing, so days saved before portrait wallpapers get theirs added.
+const generateImages = async (searchDate: string) => {
+  const existing = await prisma.background.findMany({
     where: { date: searchDate },
+    select: { orientation: true, theme: true },
   });
 
-  if (existing) {
-    console.log(`Already have an image for ${searchDate}`);
+  const missing = WALLPAPER_ORIENTATIONS.filter(
+    (orientation) => !existing.some((row) => row.orientation === orientation),
+  );
+
+  if (missing.length === 0) {
+    console.log(`Already have images for ${searchDate}`);
 
     return;
   }
 
-  const theme = await selectTheme();
+  // Keep the day's theme if one of its wallpapers is already saved.
+  const theme = existing[0]?.theme ?? (await selectTheme());
 
   console.log(`Using theme "${theme}" for ${searchDate}`);
 
+  for (const orientation of missing) {
+    await generateImage(searchDate, theme, orientation);
+  }
+};
+
+const generateImage = async (
+  searchDate: string,
+  theme: string,
+  orientation: WallpaperOrientation,
+) => {
   const response = await fetch(
-    `https://api.unsplash.com/search/photos?query=${encodeURIComponent(theme)}&orientation=landscape&order_by=latest&per_page=30`,
+    `https://api.unsplash.com/search/photos?query=${encodeURIComponent(theme)}&orientation=${orientation}&order_by=latest&per_page=30`,
     {
       headers: {
         Authorization: `Client-ID ${ACCESS_KEY}`,
@@ -140,6 +163,7 @@ const generateImage = async (searchDate: string) => {
         description,
         imageID: photo.id,
         theme,
+        orientation,
         url,
         unsplashUrl: photo.links.html,
         blurhash: photo.blur_hash ?? "",
@@ -153,7 +177,7 @@ const generateImage = async (searchDate: string) => {
     });
 
     console.log(
-      `Saved image ${photo.id} for ${searchDate} (${getWallpaperColorMode(photo.blur_hash)} color mode, ${depthMap ? "with" : "without"} depth map)`,
+      `Saved ${orientation} image ${photo.id} for ${searchDate} (${getWallpaperColorMode(photo.blur_hash)} color mode, ${depthMap ? "with" : "without"} depth map)`,
     );
     break;
   }
@@ -184,10 +208,10 @@ const main = async () => {
   const dayAfterTomorrow = now.add(2, "day").format("YYYY-MM-DD");
   const dayAfterThat = now.add(3, "day").format("YYYY-MM-DD");
 
-  await generateImage(today);
-  await generateImage(tomorrow);
-  await generateImage(dayAfterTomorrow);
-  await generateImage(dayAfterThat);
+  await generateImages(today);
+  await generateImages(tomorrow);
+  await generateImages(dayAfterTomorrow);
+  await generateImages(dayAfterThat);
 
   await backfillColorModes();
 

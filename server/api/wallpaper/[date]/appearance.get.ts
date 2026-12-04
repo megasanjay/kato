@@ -10,15 +10,22 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const wallpaper = await prisma.background.findFirst({
-    where: {
-      date,
-    },
-    select: {
-      colorMode: true,
-      blurhash: true,
-    },
-  });
+  const orientation = parseWallpaperOrientation(getQuery(event).orientation);
+
+  const wallpaper = pickWallpaperOrientation(
+    await prisma.background.findMany({
+      where: {
+        date,
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        colorMode: true,
+        blurhash: true,
+        orientation: true,
+      },
+    }),
+    orientation,
+  );
 
   if (!wallpaper) {
     throw createError({

@@ -23,8 +23,12 @@ const props = withDefaults(
 
 const today = dayjs().format("YYYY-MM-DD");
 
+// Portrait photo on phones, landscape everywhere else.
+const orientation = useWallpaperOrientation();
+
 const { data, error } = await useFetch(`/api/wallpaper/${today}`, {
   method: "GET",
+  query: { orientation },
 });
 
 if (error.value) {
@@ -102,8 +106,9 @@ const blurhashBgColor = computed(() => {
 });
 
 const paintBlurhash = (hash: string) => {
-  const W = 32;
-  const H = 18;
+  const isPortrait = image.value?.orientation === "portrait";
+  const W = isPortrait ? 18 : 32;
+  const H = isPortrait ? 32 : 18;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -165,6 +170,10 @@ watch(wallpaperUrl, () => {
   isImageLoaded.value = false;
   isParallaxReady.value = false;
   hasParallaxFailed.value = false;
+
+  // E.g. the layout switched between phone and wide, swapping photos.
+  const hash = image.value?.blurhash;
+  if (hash && import.meta.client) paintBlurhash(hash);
 });
 
 const overlayClass = computed(() => {
