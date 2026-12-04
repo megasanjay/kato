@@ -36,6 +36,7 @@ const sections: LegalSection[] = [
     list: [
       "A session cookie that keeps you signed in. It is encrypted and expires after 30 days.",
       "A cookie that remembers your Pomodoro timer for up to a day, so it keeps running if you reload the page.",
+      "A cookie that remembers whether you've hidden your tabs on that device, for up to a year.",
       "Your browser's local storage to remember light or dark mode, including a manual override for the current day, and, on a phone, which tab you last had open.",
     ],
     afterList: [

@@ -62,71 +62,136 @@ onMounted(() => {
 
 // Rotation changes the panel width; snap back onto the current panel.
 useEventListener("resize", () => scrollToTab(activeIndex.value, "instant"));
+
+// Minimal mode hides the tab panel. The tabs stay mounted, so coming back
+// lands on the same tab with nothing to reload.
+const { enabled: minimal, toggle: toggleMinimal } = useMinimalMode();
+
+// Hiding the panel resets its scroll position. The enter hook runs once it's
+// displayed but before it paints, so the right tab is already in place as it
+// fades in.
+const onPanelEnter = () => scrollToTab(activeIndex.value, "instant");
+
+// While fading out, the panel would otherwise keep its space and the clock and
+// countdown would settle halfway, then jump. Pin it where it is, out of the
+// layout, so they move to their minimal spots in one go underneath it.
+const PINNED_STYLES = ["position", "top", "left", "width", "height", "margin"];
+
+const onPanelLeave = (el: Element) => {
+  const panel = el as HTMLElement;
+
+  Object.assign(panel.style, {
+    position: "absolute",
+    top: `${panel.offsetTop}px`,
+    left: `${panel.offsetLeft}px`,
+    width: `${panel.offsetWidth}px`,
+    height: `${panel.offsetHeight}px`,
+    margin: "0",
+  });
+};
+
+const onPanelAfterLeave = (el: Element) => {
+  for (const property of PINNED_STYLES) {
+    (el as HTMLElement).style.removeProperty(property);
+  }
+};
 </script>
 
 <template>
   <div
-    class="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),0.75rem)]"
+    class="relative flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),0.75rem)]"
   >
     <header class="flex justify-end px-3 pt-2">
-      <div class="wallpaper-vignette [--vignette-spread-x:1rem]">
+      <div
+        class="wallpaper-vignette flex items-center gap-1 [--vignette-spread-x:1rem]"
+      >
+        <UButton
+          :icon="minimal ? 'i-lucide-panel-bottom-open' : 'i-lucide-focus'"
+          :aria-label="minimal ? 'Show tabs' : 'Hide tabs'"
+          :aria-pressed="minimal"
+          variant="ghost"
+          color="neutral"
+          size="lg"
+          class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
+          @click="toggleMinimal"
+        />
+
         <MainMobileMenu />
       </div>
     </header>
 
-    <div class="flex flex-col items-center gap-6 px-6 pb-6">
-      <Transition name="fast-fade-blur" appear mode="out-in">
-        <MainTimeFrame v-if="mounted" compact />
+    <!-- Minimal mode: the clock sits in the upper third of the screen and the
+         countdown drops to the bottom edge. -->
+    <div
+      class="flex flex-col items-center gap-6 px-6"
+      :class="minimal ? 'flex-1 pb-2' : 'pb-6'"
+    >
+      <div
+        class="transition-[margin] duration-300 ease-out"
+        :class="minimal ? 'mt-[16dvh]' : 'mt-0'"
+      >
+        <Transition name="fast-fade-blur" appear mode="out-in">
+          <MainTimeFrame v-if="mounted" compact />
 
-        <div v-else class="h-[6.5rem]" />
-      </Transition>
+          <div v-else class="h-[6.5rem]" />
+        </Transition>
+      </div>
 
       <div
         class="wallpaper-vignette w-full [--vignette-spread-y:1rem] [text-shadow:0_1px_2px_var(--wallpaper-shadow)]"
+        :class="{ 'mt-auto': minimal }"
       >
         <MainStaticCountdown align="start" />
       </div>
     </div>
 
-    <div
-      class="mobile-panel mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl"
+    <Transition
+      name="fast-fade-blur"
+      @enter="onPanelEnter"
+      @leave="onPanelLeave"
+      @after-leave="onPanelAfterLeave"
     >
       <div
-        ref="strip"
-        class="strip flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
-        @scroll.passive="onScroll"
+        v-show="!minimal"
+        class="mobile-panel mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl"
       >
-        <section
-          v-for="tab in tabs"
-          :key="tab.value"
-          :aria-label="tab.label"
-          class="w-full shrink-0 snap-start snap-always overflow-y-auto overscroll-y-contain p-4"
+        <div
+          ref="strip"
+          class="strip flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+          @scroll.passive="onScroll"
         >
-          <TabToDo v-if="tab.value === 'todo'" />
+          <section
+            v-for="tab in tabs"
+            :key="tab.value"
+            :aria-label="tab.label"
+            class="w-full shrink-0 snap-start snap-always overflow-y-auto overscroll-y-contain p-4"
+          >
+            <TabToDo v-if="tab.value === 'todo'" />
 
-          <TabHabits v-else-if="tab.value === 'habits'" stacked />
+            <TabHabits v-else-if="tab.value === 'habits'" stacked />
 
-          <TabCountdown v-else-if="tab.value === 'countdown'" add-only />
+            <TabCountdown v-else-if="tab.value === 'countdown'" add-only />
 
-          <TabRss v-else-if="tab.value === 'rss'" />
-        </section>
+            <TabRss v-else-if="tab.value === 'rss'" />
+          </section>
+        </div>
+
+        <nav class="border-fg/10 flex border-t" aria-label="Tabs">
+          <button
+            v-for="(tab, index) in tabs"
+            :key="tab.value"
+            type="button"
+            :aria-pressed="activeIndex === index"
+            class="flex flex-1 cursor-pointer flex-col items-center gap-0.5 py-2.5 text-[11px] transition-colors"
+            :class="activeIndex === index ? 'text-fg/90' : 'text-fg/45'"
+            @click="scrollToTab(index)"
+          >
+            <UIcon :name="tab.icon" class="size-5" />
+            {{ tab.label }}
+          </button>
+        </nav>
       </div>
-
-      <nav class="border-fg/10 flex border-t" aria-label="Tabs">
-        <button
-          v-for="(tab, index) in tabs"
-          :key="tab.value"
-          type="button"
-          :aria-pressed="activeIndex === index"
-          class="flex flex-1 cursor-pointer flex-col items-center gap-0.5 py-2.5 text-[11px] transition-colors"
-          :class="activeIndex === index ? 'text-fg/90' : 'text-fg/45'"
-          @click="scrollToTab(index)"
-        >
-          <UIcon :name="tab.icon" class="size-5" />
-          {{ tab.label }}
-        </button>
-      </nav>
-    </div>
+    </Transition>
   </div>
 </template>
 

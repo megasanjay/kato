@@ -50,6 +50,7 @@ useHead({
 
 const mounted = ref(false);
 const isMobile = useIsMobile();
+const { enabled: minimal } = useMinimalMode();
 
 const toast = useToast();
 const { loggedIn } = useUserSession();
@@ -124,7 +125,8 @@ onBeforeUnmount(() => {
       </Transition>
 
       <Transition name="fast-fade-blur" appear mode="out-in">
-        <div class="bottom-left wallpaper-vignette">
+        <!-- Minimal mode hides the tabs (toggled from the buttons on the right). -->
+        <div v-show="!minimal" class="bottom-left wallpaper-vignette">
           <MainTabs />
         </div>
       </Transition>

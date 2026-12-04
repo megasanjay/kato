@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { clear } = useUserSession();
+const { enabled: minimal, toggle: toggleMinimal } = useMinimalMode();
 
 const isLogoutConfirmOpen = ref(false);
 
@@ -11,6 +12,23 @@ const handleLogout = async () => {
 
 <template>
   <div class="-mr-2 flex w-full items-center justify-end gap-1">
+    <UTooltip
+      :text="
+        minimal ? 'Show your tabs' : 'Hide your tabs for fewer distractions'
+      "
+      placement="top"
+    >
+      <UButton
+        :icon="minimal ? 'i-lucide-panel-bottom-open' : 'i-lucide-focus'"
+        :aria-label="minimal ? 'Show tabs' : 'Hide tabs'"
+        :aria-pressed="minimal"
+        variant="ghost"
+        size="lg"
+        class="text-fg/75 hover:bg-fg/10 hover:text-fg transition-colors"
+        @click="toggleMinimal"
+      />
+    </UTooltip>
+
     <UTooltip text="Toggle light or dark mode" placement="top">
       <ColorModeToggle
         size="lg"

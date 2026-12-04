@@ -16,6 +16,7 @@ Try it at **[kato.day](https://kato.day)**. It's free, and you can start without
 - **Pomodoro timer**: work in focused blocks with breaks in between. The countdown shows in your browser tab, so you can keep an eye on it from anywhere.
 - **Countdowns**: count down to birthdays, trips and deadlines, including ones that repeat. Just describe it, like "Mom's birthday on June 12", and Kato fills in the details.
 - **RSS reader**: follow up to 10 of your favourite blogs and news sites and see their latest 50 posts in one place, without the algorithm.
+- **Fewer distractions** when you want them: one tap hides your tabs and leaves just the clock and wallpaper.
 
 ## On your phone
 

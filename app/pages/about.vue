@@ -229,6 +229,12 @@ const faqs: FaqItem[] = [
     ],
   },
   {
+    label: "Can I hide everything except the clock?",
+    answer: [
+      "Yes. Press the focus button (a dot in a frame), next to the other buttons in the bottom right corner or next to the menu on a phone, to hide your tabs and keep just the clock and wallpaper on screen. Press it again to bring them back. Kato remembers your choice separately on each device.",
+    ],
+  },
+  {
     label: "Are there any limits?",
     answer: [
       `Each list holds up to ${limits.itemLimit} items. You can track up to ${limits.habit.habitLimit} habits and follow up to ${limits.rss.userFeedLimit} RSS feeds. Kato checks your feeds for new posts about every ${limits.rss.refreshMinutes} minutes.`,
