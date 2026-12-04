@@ -7,7 +7,7 @@ useSeoMeta({
   description: "The terms that apply when you use Kato.",
 });
 
-const lastUpdated = "November 30, 2026";
+const lastUpdated = "December 3, 2026";
 
 const sections: LegalSection[] = [
   {
@@ -67,7 +67,7 @@ const sections: LegalSection[] = [
   {
     title: "7. Third-party content",
     body: [
-      "Kato shows content from third parties, including wallpapers and articles from RSS feeds you subscribe to. That content belongs to its respective owners, and we are not responsible for its accuracy or availability.",
+      "Kato shows content from third parties, including wallpaper photos and articles from RSS feeds you subscribe to. That content belongs to its respective owners, and we are not responsible for its accuracy or availability.",
     ],
   },
   {

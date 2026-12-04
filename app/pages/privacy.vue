@@ -26,7 +26,7 @@ const sections: LegalSection[] = [
   {
     title: "2. What you add to Kato",
     body: [
-      "We store the content you create so we can show it back to you: todos, notes, habits and the days you complete them, countdowns, and the RSS feeds you subscribe to. We also save a few settings, such as the tab you last had open, your countdown style and whether wallpaper parallax is on.",
+      "We store the content you create so we can show it back to you: todos, notes, habits and the days you complete them, countdowns, and the RSS feeds you subscribe to. We also save a few settings, such as the tab you last had open, your countdown style and whether wallpaper motion is on.",
       "This content is only used to run Kato for you. We don't analyze it, use it for advertising, or share it with anyone.",
     ],
   },
@@ -38,14 +38,21 @@ const sections: LegalSection[] = [
       "A cookie that remembers your Pomodoro timer for up to a day, so it keeps running if you reload the page.",
       "Your browser's local storage to remember light or dark mode, including a manual override for the current day, and, on a phone, which tab you last had open.",
     ],
+    afterList: [
+      [
+        "You can remove all of this at any time with “Clear data on this device” on your ",
+        { label: "profile", to: "/profile" },
+        ", or from your browser's settings. Doing so signs you out on that device but doesn't touch your account.",
+      ],
+    ],
   },
   {
     title: "4. Motion sensors",
     body: [
-      "If wallpaper parallax is on and you use Kato on a phone or tablet, Kato reads your device's tilt (its orientation sensor) so the wallpaper can move with it. These readings are used only on your device to draw the wallpaper. They are never sent to Kato's servers or anyone else, and they aren't stored.",
+      "If wallpaper motion is on and you use Kato on a phone or tablet, Kato reads your device's tilt (its orientation sensor) so the wallpaper can move with it. These readings are used only on your device to draw the wallpaper. They are never sent to Kato's servers or anyone else, and they aren't stored.",
       [
-        "Some browsers, such as Safari on iPhone, ask before sharing this. If you say no, the wallpaper simply stays still. You can turn parallax off at any time in ",
-        { label: "wallpaper settings", to: "/settings/wallpaper" },
+        "Some browsers, such as Safari on iPhone, ask before sharing this. If you say no, the wallpaper simply stays still. You can turn wallpaper motion off at any time in ",
+        { label: "settings", to: "/settings/wallpaper" },
         ".",
       ],
     ],
@@ -62,7 +69,7 @@ const sections: LegalSection[] = [
       "Some parts of Kato are loaded directly by your browser from other services. Like any website, they receive your IP address and basic browser information when they do:",
     ],
     list: [
-      "Unsplash, which hosts the daily wallpaper photos.",
+      "Unsplash, which hosts the wallpaper photos.",
       "DiceBear, which draws your profile avatar and the RSS feed icons. Avatars are generated from a random account ID and feed icons from a scrambled version of the feed address, so DiceBear never learns your name or which feeds you follow.",
     ],
   },

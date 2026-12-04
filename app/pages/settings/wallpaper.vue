@@ -218,8 +218,8 @@ const dateLabel = (date: string) =>
     <UCard class="shrink-0" :ui="{ body: 'p-4 sm:px-6 sm:py-4' }">
       <USwitch
         :model-value="parallaxEnabled"
-        label="Parallax effect"
-        description="Shifts the home wallpaper as you move your mouse or tilt your phone."
+        label="Wallpaper motion"
+        description="Gently moves the home wallpaper as you move your mouse or tilt your phone."
         @update:model-value="setParallax"
       />
 

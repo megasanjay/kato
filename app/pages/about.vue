@@ -6,9 +6,9 @@ import type { LegalParagraph } from "~/utils/legal";
 import { useClipboard } from "@vueuse/core";
 
 useSeoMeta({
-  title: "About Kato: a minimal new tab page with daily wallpapers",
+  title: "About Kato: a calm, minimal new tab page",
   description:
-    "Kato is a free, minimal new tab page with a new wallpaper every day, a clock, todos, habits, notes, a Pomodoro timer and RSS feeds. A calm Momentum alternative that works in any browser.",
+    "Kato is a free, minimal new tab page with a calming wallpaper, a clock, todos, habits, notes, a Pomodoro timer and RSS feeds. A calm Momentum alternative that works in any browser.",
 });
 
 const { limits } = useRuntimeConfig().public;
@@ -139,9 +139,9 @@ type Feature = { name: string; description: string };
 
 const features: Feature[] = [
   {
-    name: "A new wallpaper every day",
+    name: "A calming wallpaper",
     description:
-      "A fresh full-screen photo greets you each morning, with an optional parallax effect that follows your mouse, or your phone's tilt. Kato switches between light and dark mode to suit it.",
+      "A full-screen photo behind everything, that can gently move with your mouse, or your phone's tilt. Kato switches between light and dark mode to suit it.",
   },
   {
     name: "Clock and daily affirmation",
@@ -185,7 +185,7 @@ const faqs: FaqItem[] = [
   {
     label: "Do I need an account?",
     answer: [
-      "No. The clock, the daily wallpaper and the Pomodoro timer work without signing in.",
+      "No. The clock, the calming wallpaper and the Pomodoro timer work without signing in.",
       [
         "To Do, Habits, Notes, Countdown and RSS Feed save your content, so they need an account. ",
         { label: "Sign up", to: "/signup" },
@@ -212,11 +212,11 @@ const faqs: FaqItem[] = [
     ],
   },
   {
-    label: "How often does the wallpaper change?",
+    label: "Can I turn off the wallpaper's motion?",
     answer: [
       [
-        "There is a new wallpaper every day. You can turn the parallax effect on or off in ",
-        { label: "wallpaper settings", to: "/settings/wallpaper" },
+        "Yes. You can turn wallpaper motion on or off in ",
+        { label: "settings", to: "/settings/wallpaper" },
         ".",
       ],
       "On a computer the wallpaper follows your mouse. On a phone it follows how you tilt the phone. Safari on iPhone asks for permission to use motion first; if you say no, the wallpaper just stays still.",
@@ -225,7 +225,7 @@ const faqs: FaqItem[] = [
   {
     label: "How do I switch between light and dark mode?",
     answer: [
-      "Kato picks light or dark mode to suit each day's wallpaper. Use the sun and moon button in the bottom right corner to switch, or on a phone, the menu in the top right corner. Your choice lasts until the wallpaper changes the next day.",
+      "Kato picks light or dark mode to suit the wallpaper. Use the sun and moon button in the bottom right corner to switch, or on a phone, the menu in the top right corner. Your choice lasts until the end of the day.",
     ],
   },
   {
@@ -237,7 +237,7 @@ const faqs: FaqItem[] = [
   {
     label: "Can I use Kato on my phone?",
     answer: [
-      "Yes. On a phone, Kato shows a simpler layout: the clock and wallpaper at the top, with To Do, Habits, Countdown and RSS underneath. Swipe left and right, or tap the tabs at the bottom, to move between them. Notes and the Pomodoro timer are only on the desktop layout, and countdowns can be added on your phone but are edited on a computer.",
+      "Yes. On a phone, Kato shows a simpler layout: the clock at the top, with To Do, Habits, Countdown and RSS underneath. Swipe left and right, or tap the tabs at the bottom, to move between them. Notes and the Pomodoro timer are only on the desktop layout, and countdowns can be added on your phone but are edited on a computer.",
       "Most mobile browsers don't let you replace the new tab page, so the best way to use Kato on a phone is to add it to your home screen. It then opens full screen, like an app. On iPhone, open Kato in Safari, tap the Share button and choose “Add to Home Screen”. On Android, open Kato in Chrome, tap the menu button and choose “Add to home screen” or “Install app”.",
     ],
   },
@@ -266,21 +266,15 @@ const segmentsOf = (paragraph: LegalParagraph) =>
 </script>
 
 <template>
-  <div class="bg-muted/90 h-full overflow-y-auto backdrop-blur-md">
-    <UContainer class="max-w-3xl py-10 sm:py-14">
+  <div
+    class="bg-muted/90 h-full overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+  >
+    <PageHomeBar />
+
+    <UContainer class="max-w-3xl pt-2 pb-10 sm:pt-4 sm:pb-14">
       <div
         class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-10"
       >
-        <UButton
-          icon="i-heroicons-arrow-left-20-solid"
-          label="Home"
-          to="/"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          class="mb-6 -ml-2"
-        />
-
         <h1
           class="text-highlighted font-display text-3xl font-semibold tracking-tight"
         >
@@ -289,8 +283,8 @@ const segmentsOf = (paragraph: LegalParagraph) =>
 
         <p class="text-default mt-6 leading-relaxed">
           Kato is a quiet place to land every time you open a new tab. It shows
-          the time, a new wallpaper each day and the things you care about:
-          todos, habits, notes, a Pomodoro timer, countdowns and your RSS feeds.
+          the time, a calming wallpaper and the things you care about: todos,
+          habits, notes, a Pomodoro timer, countdowns and your RSS feeds.
         </p>
 
         <section class="mt-10">
@@ -335,14 +329,14 @@ const segmentsOf = (paragraph: LegalParagraph) =>
 
           <p class="text-default mt-3 leading-relaxed">
             If you like the idea of Momentum or other dashboard-style new tab
-            extensions, Kato will feel familiar: a daily wallpaper, the time and
-            your tasks in one calm place. The difference is that Kato is a
+            extensions, Kato will feel familiar: a calming wallpaper, the time
+            and your tasks in one calm place. The difference is that Kato is a
             website, not an extension. It works in Chrome, Firefox, Safari, Edge
             and Brave, on your laptop and on your phone.
           </p>
 
           <p class="text-default mt-3 leading-relaxed">
-            Kato is free and you don't need an account to use the clock,
+            Kato is free and you don't need an account to use the clock, calming
             wallpaper and Pomodoro timer. Sign up with just a username and
             password to save your todos, habits, notes, countdowns and feeds and
             see them on every device. No email address needed.

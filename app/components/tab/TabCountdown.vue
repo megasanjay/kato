@@ -520,16 +520,20 @@ const deleteCountdown = async (id: string) => {
               </div>
             </div>
 
-            <UFormField
-              label="Describe it"
-              hint="Optional"
-              help="Fills in the title and date below."
-            >
+            <!-- New countdowns start here; editing starts on Title instead. The
+                 example sits in the help text so it stays visible while typing. -->
+            <UFormField label="Describe it" hint="Optional">
+              <template #help>
+                For example, “Spring begins March 20, 2027 at 1:25 PM PDT”.
+                Fills in the title and date below.
+              </template>
+
               <div class="flex gap-2">
                 <UInput
                   v-model="quickText"
-                  placeholder="Spring begins March 20, 2027 at 1:25 PM PDT"
+                  placeholder="What are you counting down to?"
                   class="min-w-0 flex-1"
+                  :autofocus="!editingId"
                   @keydown.enter.prevent="fillFromText"
                 />
                 <UButton
@@ -557,7 +561,7 @@ const deleteCountdown = async (id: string) => {
                 placeholder="Anniversary"
                 :maxlength="TITLE_MAX_LENGTH"
                 class="w-full"
-                autofocus
+                :autofocus="!!editingId"
               />
             </UFormField>
 

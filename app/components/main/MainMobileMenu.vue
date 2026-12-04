@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Phone stand-in for MainNavigationButtons: one menu with only what's useful
-// on mobile. Help and the admin dashboard stay desktop-only.
+// on mobile. The admin dashboard stays desktop-only.
 import type { DropdownMenuItem } from "@nuxt/ui";
 
 const { loggedIn, clear } = useUserSession();
@@ -22,6 +22,11 @@ const items = computed<DropdownMenuItem[][]>(() => {
         label: "Settings",
         icon: "mingcute:settings-3-fill",
         to: "/settings/wallpaper",
+      },
+      {
+        label: "About Kato",
+        icon: "material-symbols:help-outline-rounded",
+        to: "/about",
       },
     ],
     loggedIn.value

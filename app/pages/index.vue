@@ -33,7 +33,7 @@ useHead({
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           featureList: [
             "Custom new tab page",
-            "New wallpaper every day",
+            "Calming wallpaper",
             "Clock",
             "Todo list",
             "Habit tracker",

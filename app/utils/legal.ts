@@ -7,4 +7,6 @@ export type LegalSection = {
   title: string;
   body: LegalParagraph[];
   list?: string[];
+  /** Paragraphs shown after the list. */
+  afterList?: LegalParagraph[];
 };

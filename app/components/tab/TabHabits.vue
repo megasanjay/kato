@@ -369,7 +369,7 @@ const isAdding = ref(false);
 const addHabit = async () => {
   const name = newName.value.trim();
 
-  if (!name) return;
+  if (!name || isAdding.value) return;
 
   if (habits.value.length >= HABIT_LIMIT) {
     toast.add({
@@ -499,10 +499,6 @@ const onEditKeydown = (e: KeyboardEvent, habit: Habit) => {
   if (e.key === "Escape") editingId.value = null;
 };
 
-const onInputKeydown = (e: KeyboardEvent) => {
-  if (e.key === "Enter") addHabit();
-};
-
 const doneTodayCount = computed(() =>
   today.value
     ? habits.value.filter((h) => h.completedDates.includes(today.value!)).length
@@ -515,15 +511,20 @@ const doneTodayCount = computed(() =>
     <TabLoginPrompt v-if="!loggedIn" />
 
     <div v-else class="flex flex-col gap-3">
-      <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
+      <!-- A form, so Enter (or a phone keyboard's Go/Return key) submits it
+           exactly like the plus button. -->
+      <form
+        class="border-fg/15 flex items-center gap-3 border-b pb-2"
+        @submit.prevent="addHabit"
+      >
         <input
           v-model="newName"
           type="text"
           placeholder="Add a habit..."
           :maxlength="HABIT_MAX_LENGTH"
-          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
-          :disabled="isAdding"
-          @keydown="onInputKeydown"
+          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none read-only:opacity-50"
+          :readonly="isAdding"
+          enterkeyhint="enter"
         />
 
         <span
@@ -533,14 +534,14 @@ const doneTodayCount = computed(() =>
         >
 
         <button
-          type="button"
+          type="submit"
+          aria-label="Add"
           class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newName.trim()"
-          @click="addHabit"
         >
           <UIcon name="i-lucide-plus" class="size-4" />
         </button>
-      </div>
+      </form>
 
       <div
         v-if="!props.stacked && habits.length > 0 && visibleDays.length > 0"

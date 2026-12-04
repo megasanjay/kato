@@ -3,7 +3,7 @@
 export const SITE_NAME = "Kato";
 
 export const SITE_DESCRIPTION =
-  "Kato is a calm, free new tab page with a new wallpaper every day, a clock, todos, habits, notes, a Pomodoro timer, countdowns and your RSS feeds.";
+  "Kato is a calm, free new tab page with a calming wallpaper, a clock, todos, habits, notes, a Pomodoro timer, countdowns and your RSS feeds.";
 
 // Public pages worth listing in the sitemap.
 export const SITEMAP_PATHS: { path: string; priority: number }[] = [

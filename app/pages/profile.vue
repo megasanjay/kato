@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Protected profile page: edit your name, change your password, set up
-// authenticator-app (TOTP) two-factor authentication and delete the account.
+// authenticator-app (TOTP) two-factor authentication, clear what's saved on this
+// device and delete the account.
 import { z } from "zod";
 import type { FormSubmitEvent } from "#ui/types";
 
@@ -259,6 +260,19 @@ async function changePassword() {
     });
 }
 
+/* ---------------------------------------------- Clear device data ---- */
+
+const clearDeviceOpen = ref(false);
+const clearDeviceLoading = ref(false);
+const clearDeviceData = useClearDeviceData();
+
+async function confirmClearDevice() {
+  clearDeviceLoading.value = true;
+
+  // Ends with a full page load to the home page.
+  await clearDeviceData();
+}
+
 /* --------------------------------------------------- Delete account ---- */
 
 const deleteOpen = ref(false);
@@ -318,17 +332,9 @@ async function confirmDelete() {
   <div
     class="bg-muted/90 h-full overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
   >
-    <UContainer class="max-w-3xl py-10 sm:py-14">
-      <UButton
-        icon="i-heroicons-arrow-left-20-solid"
-        label="Home"
-        to="/"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        class="mb-4 -ml-2"
-      />
+    <PageHomeBar />
 
+    <UContainer class="max-w-3xl pt-2 pb-10 sm:pt-4 sm:pb-14">
       <div class="space-y-6">
         <!-- Header -->
         <div
@@ -482,6 +488,35 @@ async function confirmDelete() {
                 @click="openChangePassword"
               />
             </div>
+          </div>
+        </div>
+
+        <!-- This device -->
+        <div
+          class="bg-default ring-default rounded-2xl p-6 shadow-sm ring sm:p-8"
+        >
+          <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <h2 class="text-highlighted text-lg font-semibold">
+                Clear data on this device
+              </h2>
+
+              <p class="text-muted mt-1 text-sm">
+                Sign out and remove everything Kato has saved in this browser.
+                Your account and its content aren't affected.
+              </p>
+            </div>
+
+            <UButton
+              label="Clear device data"
+              icon="material-symbols:cleaning-services-outline"
+              color="neutral"
+              variant="outline"
+              class="shrink-0"
+              @click="clearDeviceOpen = true"
+            />
           </div>
         </div>
 
@@ -678,6 +713,52 @@ async function confirmDelete() {
             :loading="passwordLoading"
           />
         </UForm>
+      </template>
+    </UModal>
+
+    <!-- Clear device data -->
+    <UModal
+      v-model:open="clearDeviceOpen"
+      title="Clear data on this device?"
+      description="Kato will forget everything it saved in this browser."
+    >
+      <template #body>
+        <ul class="text-default list-disc space-y-1.5 pl-5 text-sm">
+          <li>You'll be signed out here. Other devices stay signed in.</li>
+          <li>
+            Kato's cookies are removed, including a running Pomodoro timer.
+          </li>
+          <li>
+            Saved display settings reset, such as a light or dark mode override
+            and the tab you last had open on your phone.
+          </li>
+        </ul>
+
+        <p class="text-muted mt-4 text-sm">
+          Your todos, habits, notes, countdowns, feeds and settings are saved to
+          your account, so they'll be there when you sign in again. To remove
+          those, delete your account instead.
+        </p>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="soft"
+            :disabled="clearDeviceLoading"
+            @click="clearDeviceOpen = false"
+          />
+
+          <UButton
+            label="Clear and sign out"
+            color="neutral"
+            variant="solid"
+            :loading="clearDeviceLoading"
+            @click="confirmClearDevice"
+          />
+        </div>
       </template>
     </UModal>
 

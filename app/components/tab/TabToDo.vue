@@ -42,7 +42,7 @@ const limitToast = () =>
 const addTodo = async () => {
   const content = newContent.value.trim();
 
-  if (!content) return;
+  if (!content || isAdding.value) return;
 
   if (todos.value.length >= ITEM_LIMIT) {
     limitToast();
@@ -175,10 +175,6 @@ const onEditKeydown = (e: KeyboardEvent, todo: Todo) => {
   if (e.key === "Enter") saveEditing(todo);
   if (e.key === "Escape") editingId.value = null;
 };
-
-const onInputKeydown = (e: KeyboardEvent) => {
-  if (e.key === "Enter") addTodo();
-};
 </script>
 
 <template>
@@ -186,15 +182,20 @@ const onInputKeydown = (e: KeyboardEvent) => {
     <TabLoginPrompt v-if="!loggedIn" />
 
     <div v-else class="flex flex-col gap-3">
-      <div class="border-fg/15 flex items-center gap-3 border-b pb-2">
+      <!-- A form, so Enter (or a phone keyboard's Go/Return key) submits it
+           exactly like the plus button. -->
+      <form
+        class="border-fg/15 flex items-center gap-3 border-b pb-2"
+        @submit.prevent="addTodo"
+      >
         <input
           v-model="newContent"
           type="text"
           placeholder="Add a task..."
           :maxlength="TODO_MAX_LENGTH"
-          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed disabled:opacity-30"
-          :disabled="isAdding"
-          @keydown="onInputKeydown"
+          class="text-fg/85 placeholder-fg/70 flex-1 bg-transparent text-sm outline-none read-only:opacity-50"
+          :readonly="isAdding"
+          enterkeyhint="enter"
         />
 
         <span
@@ -211,10 +212,10 @@ const onInputKeydown = (e: KeyboardEvent) => {
         >
 
         <button
-          type="button"
+          type="submit"
+          aria-label="Add"
           class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newContent.trim()"
-          @click="addTodo"
         >
           <UIcon name="i-lucide-plus" class="size-4" />
         </button>
@@ -229,7 +230,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
             <UIcon name="i-lucide-list-x" class="size-4" />
           </button>
         </UTooltip>
-      </div>
+      </form>
 
       <TransitionGroup
         name="todo-item"
