@@ -9,7 +9,9 @@ import { DEFAULT_WALLPAPER_FOCAL_Y } from "../../shared/utils/wallpaperFocalPoin
 import type { WallpaperOrientation } from "../../shared/utils/wallpaperOrientation";
 
 const MODEL = "anthropic/claude-haiku-5.5";
-const TIMEOUT_MS = 45_000;
+// Answers take about 5 seconds, but the odd request hangs until it's retried.
+const TIMEOUT_MS = 20_000;
+const ATTEMPTS = 2;
 
 const CROP_RATIO = 21 / 9;
 const CROP_PREVIEW_WIDTH = 768;
@@ -122,10 +124,7 @@ export const pickWallpaperFocalY = async (
   orientation: WallpaperOrientation,
 ): Promise<number> => {
   // Phones and photos this wide never trim the height, so there's no choice.
-  if (
-    orientation !== "landscape" ||
-    photo.width / photo.height >= CROP_RATIO
-  ) {
+  if (orientation !== "landscape" || photo.width / photo.height >= CROP_RATIO) {
     return DEFAULT_WALLPAPER_FOCAL_Y;
   }
 
@@ -137,11 +136,16 @@ export const pickWallpaperFocalY = async (
     return DEFAULT_WALLPAPER_FOCAL_Y;
   }
 
-  try {
-    return await askForFocalY(photo, apiKey);
-  } catch (error) {
-    console.error(`Picking a crop failed for ${photo.url}`, error);
-
-    return DEFAULT_WALLPAPER_FOCAL_Y;
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    try {
+      return await askForFocalY(photo, apiKey);
+    } catch (error) {
+      console.error(
+        `Picking a crop failed for ${photo.url} (attempt ${attempt}/${ATTEMPTS})`,
+        error,
+      );
+    }
   }
+
+  return DEFAULT_WALLPAPER_FOCAL_Y;
 };
