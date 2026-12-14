@@ -7,6 +7,11 @@ import { decode } from "blurhash";
 // is tuned for inline photos and feels seasick at full-screen size.
 const PARALLAX_STRENGTH = 0.02;
 
+// img-auto-parallax draws from a copy of the photo capped at 2048px, which looks
+// soft stretched across an ultrawide window, so those show the plain photo.
+// 9:4 sits above a 16:9 monitor's window once browser toolbars shorten it.
+const ULTRAWIDE_QUERY = "(min-width: 2048px) and (min-aspect-ratio: 9/4)";
+
 const dayjs = useDayjs();
 const toast = useToast();
 const isImageLoaded = ref(false);
@@ -62,6 +67,7 @@ const depthMapUrl = computed<string | null>(
 // as before. Only the home page (vignette mode) gets it: the other layouts blur
 // the wallpaper behind panels.
 const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const isUltrawide = useMediaQuery(ULTRAWIDE_QUERY);
 // Settings > Wallpaper toggle.
 const { preferences } = useUserPreferences();
 const isParallaxDefined = ref(false);
@@ -75,6 +81,7 @@ const wantsParallax = computed(
     !!wallpaperUrl.value &&
     !!depthMapUrl.value &&
     !prefersReducedMotion.value &&
+    !isUltrawide.value &&
     !hasParallaxFailed.value,
 );
 
@@ -154,6 +161,8 @@ watch(
   wantsParallax,
   (wanted) => {
     if (wanted && import.meta.client) defineParallax();
+    // Fade in again next time, e.g. going from ultrawide back to split screen.
+    if (!wanted) isParallaxReady.value = false;
   },
   { immediate: true },
 );
