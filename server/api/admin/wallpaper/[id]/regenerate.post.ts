@@ -3,6 +3,8 @@ import type { WallpaperOrientation } from "#shared/utils/wallpaperOrientation";
 
 type UnsplashPhoto = {
   id: string;
+  width: number;
+  height: number;
   description: string | null;
   alt_description: string | null;
   urls: {
@@ -108,7 +110,7 @@ const findReplacementPhoto = async (
   }
 
   const payload = (await response.json()) as { results?: UnsplashPhoto[] };
-  const results = payload.results ?? [];
+  const results = rankWallpaperPhotos(payload.results ?? [], orientation);
 
   for (const photo of results) {
     if (photo.id === currentImageId) {
@@ -222,6 +224,8 @@ export default defineEventHandler(async (event) => {
         theme,
         (details.tags ?? []).map((tag) => tag.title),
       ),
+      // The old focal point was chosen for the replaced photo.
+      focalY: DEFAULT_WALLPAPER_FOCAL_Y,
     },
     select: {
       id: true,
@@ -237,6 +241,7 @@ export default defineEventHandler(async (event) => {
       country: true,
       colorMode: true,
       parallax: true,
+      focalY: true,
       createdAt: true,
     },
   });

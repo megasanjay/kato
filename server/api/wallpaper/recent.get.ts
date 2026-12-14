@@ -39,6 +39,7 @@ export default defineEventHandler(async (event) => {
       portfolioUrl: true,
       blurhash: true,
       orientation: true,
+      focalY: true,
     },
     take: limit * WALLPAPER_ORIENTATIONS.length,
     // Dates are stored as YYYY-MM-DD, so string comparison is chronological.

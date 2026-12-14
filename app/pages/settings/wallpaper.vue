@@ -23,6 +23,7 @@ type Wallpaper = {
   authorName: string;
   portfolioUrl: string;
   blurhash: string;
+  focalY: number;
 };
 
 const HISTORY_LENGTH = 7;
@@ -301,6 +302,9 @@ const dateLabel = (date: string) =>
             "
             class="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
             :class="loaded[heroSrc] ? 'opacity-100' : 'opacity-0'"
+            :style="{
+              objectPosition: wallpaperObjectPosition(selected.focalY),
+            }"
             @load="markLoaded(heroSrc)"
             @error="markFailed(heroSrc)"
           />
@@ -429,6 +433,9 @@ const dateLabel = (date: string) =>
                   alt=""
                   loading="lazy"
                   class="h-full w-full object-cover"
+                  :style="{
+                    objectPosition: wallpaperObjectPosition(wallpaper.focalY),
+                  }"
                   @error="markFailed(sizedImage(wallpaper.url, 320))"
                 />
               </div>

@@ -4,6 +4,7 @@ const schema = z
   .object({
     colorMode: z.enum(WALLPAPER_COLOR_MODES),
     parallax: z.boolean(),
+    focalY: z.number().int().min(0).max(100),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, "Nothing to update");
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
       id: true,
       colorMode: true,
       parallax: true,
+      focalY: true,
     },
   });
 });

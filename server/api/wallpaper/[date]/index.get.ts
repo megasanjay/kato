@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
       imageID: true,
       theme: true,
       parallax: true,
+      focalY: true,
       orientation: true,
     },
     where: {

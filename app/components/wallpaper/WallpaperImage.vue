@@ -49,6 +49,10 @@ const image = computed(() => {
 });
 
 const wallpaperUrl = computed(() => image.value?.url ?? null);
+// Applied to every layer so the blurhash, photo and parallax stay lined up.
+const objectPosition = computed(() =>
+  wallpaperObjectPosition(image.value?.focalY),
+);
 const depthMapUrl = computed<string | null>(
   () => image.value?.depthMapUrl ?? null,
 );
@@ -197,6 +201,7 @@ const overlayClass = computed(() => {
       v-if="blurhashDataUrl"
       class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
       :class="isImageLoaded ? 'opacity-0' : 'opacity-100'"
+      :style="{ objectPosition }"
       :src="blurhashDataUrl"
       alt=""
       aria-hidden="true"
@@ -207,6 +212,7 @@ const overlayClass = computed(() => {
       ref="wallpaperImg"
       class="wallpaper-image absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
       :class="isImageLoaded ? 'opacity-100' : 'opacity-0'"
+      :style="{ objectPosition }"
       :src="wallpaperUrl ?? undefined"
       crossorigin="anonymous"
       alt="Wallpaper"
@@ -219,6 +225,7 @@ const overlayClass = computed(() => {
       v-if="showParallax"
       class="absolute inset-0 block h-full w-full object-cover transition-opacity duration-700"
       :class="isParallaxReady ? 'opacity-100' : 'opacity-0'"
+      :style="{ objectPosition }"
       :src="wallpaperUrl"
       :src-depth="depthMapUrl"
       crossorigin="anonymous"

@@ -22,6 +22,7 @@ type AdminWallpaper = {
   country: string;
   colorMode: "light" | "dark";
   parallax: boolean;
+  focalY: number;
   createdAt: string;
 };
 
@@ -61,6 +62,7 @@ const updatingId = ref<string | null>(null);
 const regeneratingId = ref<string | null>(null);
 const confirmDeleteId = ref<string | null>(null);
 const previewId = ref<string | null>(null);
+const cropId = ref<string | null>(null);
 // Shared with the admin layout, which owns the page width.
 const ultrawide = useState("admin-ultrawide", () => false);
 const filter = ref<WallpaperFilter>("all");
@@ -230,6 +232,10 @@ const previewOpen = computed({
   },
 });
 
+const cropWallpaper = computed(() =>
+  wallpapers.value?.find((wallpaper) => wallpaper.id === cropId.value),
+);
+
 const errorMessage = (value: unknown) =>
   value && typeof value === "object" && "data" in value
     ? (value as { data?: { message?: string } }).data?.message
@@ -317,6 +323,40 @@ const toggleParallax = async (wallpaper: AdminWallpaper) => {
 
 const parallaxIcon = (wallpaper: AdminWallpaper) =>
   wallpaper.parallax ? "i-lucide-layers" : "i-lucide-square";
+
+const saveFocalY = async (wallpaper: AdminWallpaper, focalY: number) => {
+  if (updatingId.value) {
+    return;
+  }
+
+  updatingId.value = wallpaper.id;
+
+  try {
+    await $fetch(`/api/admin/wallpaper/${wallpaper.id}`, {
+      method: "PATCH",
+      body: { focalY },
+    });
+
+    wallpaper.focalY = focalY;
+    cropId.value = null;
+
+    toast.add({
+      title: "Crop updated",
+      description: `${formattedDate(wallpaper.date)} will use the new crop.`,
+      color: "success",
+      icon: "material-symbols:check-circle",
+    });
+  } catch (patchError: unknown) {
+    toast.add({
+      title: "Failed to update crop",
+      description: errorMessage(patchError) || "Could not update the crop.",
+      color: "error",
+      icon: "material-symbols:error",
+    });
+  } finally {
+    updatingId.value = null;
+  }
+};
 
 const deleteWallpaper = async (wallpaper: AdminWallpaper) => {
   if (deletingId.value) {
@@ -546,6 +586,9 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
               :src="sizedUrl(todayWallpaper.url, 2000)"
               :alt="`Wallpaper for ${formattedDate(todayWallpaper.date)}`"
               class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              :style="{
+                objectPosition: wallpaperObjectPosition(todayWallpaper.focalY),
+              }"
             />
 
             <div
@@ -635,6 +678,18 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   @click="toggleParallax(todayWallpaper)"
                 >
                   {{ todayWallpaper.parallax ? "Parallax" : "Flat" }}
+                </UButton>
+
+                <UButton
+                  v-if="todayWallpaper.orientation === 'landscape'"
+                  size="sm"
+                  color="neutral"
+                  variant="solid"
+                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
+                  icon="i-lucide-crop"
+                  @click="cropId = todayWallpaper.id"
+                >
+                  Crop
                 </UButton>
 
                 <UButton
@@ -729,6 +784,9 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   :alt="`Wallpaper for ${formattedDate(wallpaper.date)}`"
                   loading="lazy"
                   class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  :style="{
+                    objectPosition: wallpaperObjectPosition(wallpaper.focalY),
+                  }"
                 />
 
                 <div
@@ -872,6 +930,20 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   </ULink>
 
                   <div class="flex shrink-0 items-center gap-0.5">
+                    <UTooltip
+                      v-if="wallpaper.orientation === 'landscape'"
+                      text="Adjust crop"
+                    >
+                      <UButton
+                        size="sm"
+                        color="neutral"
+                        variant="ghost"
+                        icon="i-lucide-crop"
+                        aria-label="Adjust crop"
+                        @click="cropId = wallpaper.id"
+                      />
+                    </UTooltip>
+
                     <UTooltip text="Regenerate">
                       <UButton
                         size="sm"
@@ -953,6 +1025,17 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
       </section>
     </template>
 
+    <WallpaperCropModal
+      v-if="cropWallpaper"
+      :key="cropWallpaper.id"
+      :open="true"
+      :image-url="sizedUrl(cropWallpaper.url, 1200)"
+      :focal-y="cropWallpaper.focalY"
+      :saving="updatingId === cropWallpaper.id"
+      @update:open="(open: boolean) => !open && (cropId = null)"
+      @save="(focalY: number) => saveFocalY(cropWallpaper!, focalY)"
+    />
+
     <UModal
       v-model:open="previewOpen"
       fullscreen
@@ -968,6 +1051,9 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
             :src="previewWallpaper.url"
             :alt="`Wallpaper for ${formattedDate(previewWallpaper.date)}`"
             class="absolute inset-0 h-full w-full object-cover"
+            :style="{
+              objectPosition: wallpaperObjectPosition(previewWallpaper.focalY),
+            }"
           />
 
           <div

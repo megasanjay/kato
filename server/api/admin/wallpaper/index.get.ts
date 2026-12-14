@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
       blurhash: true,
       theme: true,
       parallax: true,
+      focalY: true,
       createdAt: true,
     },
   });

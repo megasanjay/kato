@@ -10,6 +10,7 @@ import {
   WALLPAPER_ORIENTATIONS,
   type WallpaperOrientation,
 } from "../shared/utils/wallpaperOrientation";
+import { rankWallpaperPhotos } from "../shared/utils/wallpaperSelection";
 import { tryGenerateWallpaperDepthMap } from "../server/utils/wallpaperDepth";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -106,8 +107,10 @@ const generateImage = async (
   }
 
   const { results } = await response.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const photos: any[] = results;
 
-  for (const photo of results) {
+  for (const photo of rankWallpaperPhotos(photos, orientation)) {
     const duplicate = await prisma.background.findFirst({
       where: { imageID: photo.id },
     });
