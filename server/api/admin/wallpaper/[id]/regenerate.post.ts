@@ -203,6 +203,11 @@ export default defineEventHandler(async (event) => {
   const url = `${replacementPhoto.urls.raw}&auto=format`;
   // Always overwrite: the old depth map belongs to the replaced photo.
   const depthMap = await tryGenerateWallpaperDepthMap(url);
+  // Replaced too: the old focal point was chosen for the old photo.
+  const focalY = await pickWallpaperFocalY(
+    { url, width: replacementPhoto.width, height: replacementPhoto.height },
+    parseWallpaperOrientation(currentWallpaper.orientation),
+  );
 
   return prisma.background.update({
     where: { id: currentWallpaper.id },
@@ -224,8 +229,7 @@ export default defineEventHandler(async (event) => {
         theme,
         (details.tags ?? []).map((tag) => tag.title),
       ),
-      // The old focal point was chosen for the replaced photo.
-      focalY: DEFAULT_WALLPAPER_FOCAL_Y,
+      focalY,
     },
     select: {
       id: true,

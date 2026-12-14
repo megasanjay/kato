@@ -11,6 +11,7 @@ import {
   type WallpaperOrientation,
 } from "../shared/utils/wallpaperOrientation";
 import { rankWallpaperPhotos } from "../shared/utils/wallpaperSelection";
+import { pickWallpaperFocalY } from "../server/utils/wallpaperCrop";
 import { tryGenerateWallpaperDepthMap } from "../server/utils/wallpaperDepth";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -154,6 +155,10 @@ const generateImage = async (
 
     console.log(`Generating depth map for ${photo.id}`);
     const depthMap = await tryGenerateWallpaperDepthMap(url);
+    const focalY = await pickWallpaperFocalY(
+      { url, width: photo.width, height: photo.height },
+      orientation,
+    );
 
     await prisma.background.create({
       data: {
@@ -176,11 +181,12 @@ const generateImage = async (
           theme,
           (details.tags ?? []).map((tag: { title: string }) => tag.title),
         ),
+        focalY,
       },
     });
 
     console.log(
-      `Saved ${orientation} image ${photo.id} for ${searchDate} (${getWallpaperColorMode(photo.blur_hash)} color mode, ${depthMap ? "with" : "without"} depth map)`,
+      `Saved ${orientation} image ${photo.id} for ${searchDate} (${getWallpaperColorMode(photo.blur_hash)} color mode, ${depthMap ? "with" : "without"} depth map, focal point ${focalY}%)`,
     );
     break;
   }

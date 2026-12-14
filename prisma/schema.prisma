@@ -41,7 +41,8 @@ model Background {
     // overridable by admins; null = not analyzed, guessed from the theme.
     parallax Boolean?
     // Which height of the photo stays in view when a wide screen trims its top
-    // and bottom: 0 = top, 50 = center, 100 = bottom. Set by admins.
+    // and bottom: 0 = top, 50 = center, 100 = bottom. Picked by a
+    // vision model when fetched and adjustable by admins.
     focalY Int @default(50)
 
     imageID     String @unique
