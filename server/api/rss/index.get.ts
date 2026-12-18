@@ -62,5 +62,15 @@ export default defineEventHandler(async (event) => {
     .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
     .slice(0, limits.rss.itemsShown);
 
-  return { items, feedCount: feeds.length, lastFetchedAt };
+  const reads = await prisma.rssFeedItemRead.findMany({
+    where: { userId: user.id, itemId: { in: items.map((item) => item.id) } },
+    select: { itemId: true },
+  });
+  const readIds = new Set(reads.map((r) => r.itemId));
+
+  return {
+    items: items.map((item) => ({ ...item, read: readIds.has(item.id) })),
+    feedCount: feeds.length,
+    lastFetchedAt,
+  };
 });

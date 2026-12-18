@@ -112,6 +112,7 @@ model User {
     notes        Note[]
     countdowns   Countdown[]
     userRssFeeds UserRssFeed[]
+    rssItemReads RssFeedItemRead[]
     habits       Habit[]
 }
 
@@ -224,6 +225,22 @@ model RssFeedItem {
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+
+    reads RssFeedItemRead[]
+}
+
+// Items are shared by every subscriber, so read state is kept per user. Rows
+// go when the item is trimmed from its feed.
+model RssFeedItemRead {
+    userId String
+    user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    itemId String
+    item   RssFeedItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+    createdAt DateTime @default(now())
+
+    @@id([userId, itemId])
 }
 
 model Habit {
