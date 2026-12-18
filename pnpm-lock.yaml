@@ -32,6 +32,9 @@ importers:
       img-auto-parallax:
         specifier: 0.3.3
         version: 0.3.3(supports-color@10.2.2)
+      img-auto-parallax-build:
+        specifier: 0.3.3
+        version: 0.3.3(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
       kysely:
         specifier: 0.29.9
         version: 0.29.9
@@ -3513,6 +3516,16 @@ packages:
     resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
     engines: {node: '>= 4'}
 
+  img-auto-parallax-build@0.3.3:
+    resolution: {integrity: sha512-dUDiBY3reoS7QK0EQHqSSFycZP9Sx8escxfvbILjq4kkLXKN+S5sW0X9aDpajd9fdJVKWO/RdukLrDvxI4ludA==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      vite: '>=6'
+    peerDependenciesMeta:
+      vite:
+        optional: true
+
   img-auto-parallax@0.3.3:
     resolution: {integrity: sha512-80xOuxPf1PXeQ8mBLb149c3S4J6Ojdp33Y3tzJUgSJDUvNHehlU+UPFPCySuM+GE7+yT/TAMQzj3nPPKRC9v7g==}
     engines: {node: '>=22'}
@@ -3610,6 +3623,9 @@ packages:
 
   jose@6.3.1:
     resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
+  jpeg-js@0.4.4:
+    resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
 
   js-tokens@10.0.2:
     resolution: {integrity: sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==}
@@ -8861,6 +8877,18 @@ snapshots:
 
   ignore@7.0.17: {}
 
+  img-auto-parallax-build@0.3.3(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)):
+    dependencies:
+      img-auto-parallax: 0.3.3(supports-color@10.2.2)
+      jpeg-js: 0.4.4
+      onnxruntime-web: 1.31.1
+      pngjs: 7.0.0
+    optionalDependencies:
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)
+    transitivePeerDependencies:
+      - supports-color
+      - three
+
   img-auto-parallax@0.3.3(supports-color@10.2.2):
     dependencies:
       onnxruntime-web: 1.31.1
@@ -8968,6 +8996,8 @@ snapshots:
   jiti@2.7.0: {}
 
   jose@6.3.1: {}
+
+  jpeg-js@0.4.4: {}
 
   js-tokens@10.0.2: {}
 

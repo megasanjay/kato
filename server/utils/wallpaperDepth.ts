@@ -1,9 +1,9 @@
 // Builds the depth maps behind the home page wallpaper parallax. Inference runs
-// on the CPU (img-auto-parallax's Node API, ~19 MB model), so call this only
+// on the CPU (img-auto-parallax-build, ~19 MB model), so call this only
 // from scripts and admin actions, never while serving a page.
 //
 // No Nitro auto-imports in here: scripts/ imports this file directly.
-import { generateDepthMap } from "img-auto-parallax/node";
+import { generateDepthMap } from "img-auto-parallax-build";
 
 // The model runs at 518 px on the long side, so a bigger source only adds
 // download and decode time.

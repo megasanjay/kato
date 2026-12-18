@@ -191,21 +191,6 @@ const parallaxEnabled = computed({
   set: (wallpaperParallax) => updatePreferences({ wallpaperParallax }),
 });
 
-// On iPhone the gyro needs permission, asked from a tap: turning the switch on
-// is that tap. Checked after mount since it depends on the browser.
-const motion = useMotionPermission();
-const motionNeedsPermission = ref(false);
-
-onMounted(() => {
-  motionNeedsPermission.value = motion.needsPermission();
-});
-
-const setParallax = (enabled: boolean) => {
-  if (enabled && motionNeedsPermission.value) motion.request();
-
-  parallaxEnabled.value = enabled;
-};
-
 const dateLabel = (date: string) =>
   date === today ? "Today" : dayjs(date).format("dddd, MMMM D");
 </script>
@@ -220,40 +205,10 @@ const dateLabel = (date: string) =>
 
     <UCard class="shrink-0" :ui="{ body: 'p-4 sm:px-6 sm:py-4' }">
       <USwitch
-        :model-value="parallaxEnabled"
+        v-model="parallaxEnabled"
         label="Wallpaper motion"
-        description="Gently moves the home wallpaper as you move your mouse or tilt your phone."
-        @update:model-value="setParallax"
+        description="Gently moves the home wallpaper as you move your mouse or drag a finger across the screen."
       />
-
-      <div
-        v-if="
-          parallaxEnabled &&
-          motionNeedsPermission &&
-          motion.state.value !== 'granted'
-        "
-        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 pl-11 text-sm"
-      >
-        <template v-if="motion.state.value === 'denied'">
-          <p class="text-muted">
-            Motion access is off, so the wallpaper won't follow your phone's
-            tilt. You can allow it again in your browser's settings.
-          </p>
-        </template>
-
-        <template v-else>
-          <p class="text-muted">Tilting needs access to your phone's motion.</p>
-
-          <UButton
-            label="Allow motion access"
-            icon="material-symbols:screen-rotation-alt"
-            color="neutral"
-            variant="outline"
-            size="xs"
-            @click="motion.request()"
-          />
-        </template>
-      </div>
     </UCard>
 
     <USkeleton

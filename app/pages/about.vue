@@ -139,7 +139,7 @@ const features: Feature[] = [
   {
     name: "A calming wallpaper",
     description:
-      "A full-screen photo behind everything, that can gently move with your mouse, or your phone's tilt. Kato switches between light and dark mode to suit it.",
+      "A full-screen photo behind everything, that can gently move with your mouse, or your finger on a phone. Kato switches between light and dark mode to suit it.",
   },
   {
     name: "Clock",
@@ -216,7 +216,7 @@ const faqs: FaqItem[] = [
         { label: "settings", to: "/settings/wallpaper" },
         ".",
       ],
-      "On a computer the wallpaper follows your mouse. On a phone it follows how you tilt the phone. Safari on iPhone asks for permission to use motion first; if you say no, the wallpaper just stays still.",
+      "On a computer the wallpaper follows your mouse. On a phone it follows your finger as you drag across the screen, and settles back when you let go.",
     ],
   },
   {

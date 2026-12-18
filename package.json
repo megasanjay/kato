@@ -36,6 +36,7 @@
     "date-fns": "4.4.0",
     "dayjs": "1.11.23",
     "img-auto-parallax": "0.3.3",
+    "img-auto-parallax-build": "0.3.3",
     "kysely": "0.29.9",
     "kysely-postgres-js": "5.1.0",
     "marked": "18.4.1",

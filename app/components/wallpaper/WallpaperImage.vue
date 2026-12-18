@@ -131,31 +131,64 @@ const paintBlurhash = (hash: string) => {
   blurhashDataUrl.value = canvas.toDataURL();
 };
 
-// Phones tilt the wallpaper with the gyro; everything else follows the mouse.
-// (A finger dragging across the page would fight with swiping the tabs.)
+// Phones steer the wallpaper by dragging a finger: it follows how far the finger
+// has moved since it touched down (so a plain tap doesn't jolt it) and eases
+// back to centre on release. The library's own hover input ignores touch, so
+// this drives it through setPointer().
 const isCoarsePointer = useCoarsePointer();
 const parallaxTrigger = computed(() =>
-  isCoarsePointer.value ? "gyro" : "page-hover",
+  isCoarsePointer.value ? "manual" : "hover",
 );
+const parallaxEl = useTemplateRef<
+  HTMLElement & {
+    setPointer: (x: number | null, y?: number) => void;
+  }
+>("parallaxEl");
+let touchStart: { x: number; y: number } | null = null;
 
-// iOS only shares the gyro after asking, and only from a tap. The wallpaper
-// sits behind the page, so ask on the first tap anywhere while parallax is
-// showing, but only the very first time; after that Settings > Wallpaper asks.
-const motion = useMotionPermission();
+// Touch events rather than pointer events: the browser cancels pointer events
+// once a swipe turns into a scroll or a tab change, and the wallpaper should
+// keep following the finger through those. Passive, so swiping is never held up.
+const touchTarget = () =>
+  showParallax.value && isCoarsePointer.value ? window : undefined;
 
 useEventListener(
-  () =>
-    showParallax.value &&
-    isCoarsePointer.value &&
-    motion.shouldAutoAsk() &&
-    motion.needsPermission()
-      ? document
-      : undefined,
-  "click",
-  () => {
-    if (motion.shouldAutoAsk()) motion.request();
+  touchTarget,
+  "touchstart",
+  (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (touch && event.touches.length === 1)
+      touchStart = { x: touch.clientX, y: touch.clientY };
   },
+  { passive: true },
 );
+
+useEventListener(
+  touchTarget,
+  "touchmove",
+  (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (!touchStart || !touch) return;
+
+    const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+    // Half the screen's width or height is a full -1..1 swing.
+    parallaxEl.value?.setPointer(
+      clamp((touch.clientX - touchStart.x) / (window.innerWidth / 2)),
+      clamp((touch.clientY - touchStart.y) / (window.innerHeight / 2)),
+    );
+  },
+  { passive: true },
+);
+
+const releaseTouch = (event: TouchEvent) => {
+  if (event.touches.length > 0) return;
+
+  touchStart = null;
+  parallaxEl.value?.setPointer(null);
+};
+
+useEventListener(touchTarget, "touchend", releaseTouch, { passive: true });
+useEventListener(touchTarget, "touchcancel", releaseTouch, { passive: true });
 
 watch(
   wantsParallax,
@@ -168,8 +201,6 @@ watch(
 );
 
 onMounted(() => {
-  motion.detectGranted();
-
   const hash = image.value?.blurhash;
   if (hash) paintBlurhash(hash);
 
@@ -232,6 +263,7 @@ const overlayClass = computed(() => {
     <!-- Same crossorigin as the <img> above, so both share one download. -->
     <img-auto-parallax
       v-if="showParallax"
+      ref="parallaxEl"
       class="absolute inset-0 block h-full w-full object-cover transition-opacity duration-700"
       :class="isParallaxReady ? 'opacity-100' : 'opacity-0'"
       :style="{ objectPosition }"
@@ -241,6 +273,7 @@ const overlayClass = computed(() => {
       alt=""
       aria-hidden="true"
       :trigger="parallaxTrigger"
+      trigger-hover-target="document"
       :strength="PARALLAX_STRENGTH"
       @parallax-ready="isParallaxReady = true"
       @parallax-error="hasParallaxFailed = true"
