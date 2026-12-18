@@ -1,6 +1,10 @@
 packages:
   - .
 
+# Skip package versions published less than 5 days ago (in minutes), so a
+# compromised release has time to be caught and pulled before we install it.
+minimumReleaseAge: 7200
+
 allowBuilds:
   "@parcel/watcher": true
   "@prisma/engines": true
@@ -14,6 +18,3 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
   webgpu: true
-
-minimumReleaseAgeExclude:
-  - img-auto-parallax@0.1.2
