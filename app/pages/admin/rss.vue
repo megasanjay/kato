@@ -58,12 +58,9 @@ const {
   error,
   status,
   refresh: reload,
-} = await useFetch<AdminRssResponse>(
-  "/api/admin/rss",
-  {
-    method: "GET",
-  },
-);
+} = await useFetch<AdminRssResponse>("/api/admin/rss", {
+  method: "GET",
+});
 
 if (error.value) {
   toast.add({

@@ -1,273 +1,273 @@
 // Application data model plus Prisma and Kysely client generation targets.
 generator client {
-    provider        = "prisma-client"
-    previewFeatures = ["strictUndefinedChecks"]
-    output          = "../shared/generated/"
-    engineType      = "client"
+  provider        = "prisma-client"
+  previewFeatures = ["strictUndefinedChecks"]
+  output          = "../shared/generated/"
+  engineType      = "client"
 }
 
 generator kysely {
-    provider = "prisma-kysely"
+  provider = "prisma-kysely"
 
-    output   = "../shared/generated/"
-    fileName = "kysely.ts"
+  output   = "../shared/generated/"
+  fileName = "kysely.ts"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 model Background {
-    id String @id @default(cuid())
+  id String @id @default(cuid())
 
-    date  String
-    theme String
-    // "landscape" (wide screens) or "portrait" (phones). Each day gets one of
-    // each from the same theme; older days may only have the landscape one.
-    orientation String @default("landscape")
+  date        String
+  theme       String
+  // "landscape" (wide screens) or "portrait" (phones). Each day gets one of
+  // each from the same theme; older days may only have the landscape one.
+  orientation String @default("landscape")
 
-    blurhash  String
-    // Color mode Kato uses while this wallpaper is shown: "light" for bright
-    // photos (dark text), "dark" for darker photos (white text). Computed from
-    // the blurhash when the wallpaper is fetched; null = not yet analyzed.
-    colorMode String?
+  blurhash  String
+  // Color mode Kato uses while this wallpaper is shown: "light" for bright
+  // photos (dark text), "dark" for darker photos (white text). Computed from
+  // the blurhash when the wallpaper is fetched; null = not yet analyzed.
+  colorMode String?
 
-    // Grayscale PNG depth map (near = bright) for the home page parallax effect,
-    // generated with img-auto-parallax when the wallpaper is fetched. A few
-    // dozen KB; null = not generated yet (see scripts/backfill-depth-maps.ts).
-    depthMap Bytes?
-    // Whether the home page applies the parallax effect to this wallpaper. Set
-    // from the theme and Unsplash tags when fetched (space shots stay flat) and
-    // overridable by admins; null = not analyzed, guessed from the theme.
-    parallax Boolean?
-    // Which height of the photo stays in view when a wide screen trims its top
-    // and bottom: 0 = top, 50 = center, 100 = bottom. Picked by a
-    // vision model when fetched and adjustable by admins.
-    focalY Int @default(50)
+  // Grayscale PNG depth map (near = bright) for the home page parallax effect,
+  // generated with img-auto-parallax when the wallpaper is fetched. A few
+  // dozen KB; null = not generated yet (see scripts/backfill-depth-maps.ts).
+  depthMap Bytes?
+  // Whether the home page applies the parallax effect to this wallpaper. Set
+  // from the theme and Unsplash tags when fetched (space shots stay flat) and
+  // overridable by admins; null = not analyzed, guessed from the theme.
+  parallax Boolean?
+  // Which height of the photo stays in view when a wide screen trims its top
+  // and bottom: 0 = top, 50 = center, 100 = bottom. Picked by a
+  // vision model when fetched and adjustable by admins.
+  focalY   Int      @default(50)
 
-    imageID     String @unique
-    url         String
-    unsplashUrl String
+  imageID     String @unique
+  url         String
+  unsplashUrl String
 
-    description String
+  description String
 
-    username     String
-    authorName   String
-    portfolioUrl String
+  username     String
+  authorName   String
+  portfolioUrl String
 
-    city    String
-    country String
+  city    String
+  country String
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    @@index([date, orientation])
+  @@index([date, orientation])
 }
 
 model Affirmation {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    date String
+  date String
 
-    affirmation String
+  affirmation String
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model User {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    username String @unique
-    password String
+  username String @unique
+  password String
 
-    emailAddress String? // unused for now; kept for possible future use
+  emailAddress String? // unused for now; kept for possible future use
 
-    // Two-factor authentication with time-based one-time passwords (TOTP).
-    // totpPendingSecret holds a secret during setup until the user confirms a
-    // code from their authenticator app; it is then moved to totpSecret.
-    totpEnabled        Boolean   @default(false)
-    totpSecret         String?
-    totpPendingSecret  String?
-    totpLastUsedStep   Int? // last accepted 30s time step, blocks code reuse
-    totpFailedAttempts Int       @default(0)
-    totpLockedUntil    DateTime?
+  // Two-factor authentication with time-based one-time passwords (TOTP).
+  // totpPendingSecret holds a secret during setup until the user confirms a
+  // code from their authenticator app; it is then moved to totpSecret.
+  totpEnabled        Boolean   @default(false)
+  totpSecret         String?
+  totpPendingSecret  String?
+  totpLastUsedStep   Int? // last accepted 30s time step, blocks code reuse
+  totpFailedAttempts Int       @default(0)
+  totpLockedUntil    DateTime?
 
-    firstName String @default("")
-    lastName  String @default("")
+  firstName String @default("")
+  lastName  String @default("")
 
-    admin Boolean @default(false)
+  admin Boolean @default(false)
 
-    // Preferences (GET/PATCH /api/user/preferences).
-    // Depth parallax on the home page wallpaper.
-    wallpaperParallax Boolean @default(true)
+  // Preferences (GET/PATCH /api/user/preferences).
+  // Depth parallax on the home page wallpaper.
+  wallpaperParallax Boolean @default(true)
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    currentView             CurrentView?
-    staticCountdownInterval StaticCountdownInterval?
+  currentView             CurrentView?
+  staticCountdownInterval StaticCountdownInterval?
 
-    todos        Todo[]
-    notes        Note[]
-    countdowns   Countdown[]
-    userRssFeeds UserRssFeed[]
-    rssItemReads RssFeedItemRead[]
-    habits       Habit[]
+  todos        Todo[]
+  notes        Note[]
+  countdowns   Countdown[]
+  userRssFeeds UserRssFeed[]
+  rssItemReads RssFeedItemRead[]
+  habits       Habit[]
 }
 
 model CurrentView {
-    userId String @id
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    tabName String @default("todo")
+  tabName String @default("todo")
 }
 
 model Todo {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    userId String
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    content String
+  content String
 
-    isCompleted Boolean @default(false)
+  isCompleted Boolean @default(false)
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Note {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    userId String
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    title   String
-    content String
+  title   String
+  content String
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model StaticCountdownInterval {
-    userId String @id
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    intervalName  String // "hour", "day", "workday", "week", "month", "year"
-    displayStyle  String @default("dots") // "dots" | "bar"
-    // Workday interval hours: start 0-23, end 1-24 and after the start.
-    workStartHour Int    @default(9)
-    workEndHour   Int    @default(17)
+  intervalName  String // "hour", "day", "workday", "week", "month", "year"
+  displayStyle  String @default("dots") // "dots" | "bar"
+  // Workday interval hours: start 0-23, end 1-24 and after the start.
+  workStartHour Int    @default(9)
+  workEndHour   Int    @default(17)
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Countdown {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    userId String
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    title      String
-    targetDate DateTime
+  title      String
+  targetDate DateTime
 
-    recurring       Boolean @default(false)
-    recurrenceUnit  String? // "day", "week", "month", "year"
-    recurrenceValue Int? // e.g. every 2 weeks, every 3 months
+  recurring       Boolean @default(false)
+  recurrenceUnit  String? // "day", "week", "month", "year"
+  recurrenceValue Int? // e.g. every 2 weeks, every 3 months
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model RssFeed {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    title String @default("")
-    url   String @unique
+  title String @default("")
+  url   String @unique
 
-    bypassCache   Boolean   @default(false) // if true, the feed will be fetched in more shorter intervals
-    lastFetchedAt DateTime?
+  bypassCache   Boolean   @default(false) // if true, the feed will be fetched in more shorter intervals
+  lastFetchedAt DateTime?
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    rssFeedItems RssFeedItem[]
-    userRssFeeds UserRssFeed[]
+  rssFeedItems RssFeedItem[]
+  userRssFeeds UserRssFeed[]
 }
 
 model UserRssFeed {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    userId String
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    feedId String
-    feed   RssFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  feedId String
+  feed   RssFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    @@unique([userId, feedId])
+  @@unique([userId, feedId])
 }
 
 model RssFeedItem {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    feedId String
-    feed   RssFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  feedId String
+  feed   RssFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
 
-    title       String
-    link        String
-    pubDate     DateTime
-    description String
+  title       String
+  link        String
+  pubDate     DateTime
+  description String
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    reads RssFeedItemRead[]
+  reads RssFeedItemRead[]
 }
 
 // Items are shared by every subscriber, so read state is kept per user. Rows
 // go when the item is trimmed from its feed.
 model RssFeedItemRead {
-    userId String
-    user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    itemId String
-    item   RssFeedItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId String
+  item   RssFeedItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
-    createdAt DateTime @default(now())
+  createdAt DateTime @default(now())
 
-    @@id([userId, itemId])
+  @@id([userId, itemId])
 }
 
 model Habit {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    userId String
-    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    name String
+  name String
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    completions HabitCompletion[]
+  completions HabitCompletion[]
 }
 
 model HabitCompletion {
-    id String @id @default(cuid(2))
+  id String @id @default(cuid(2))
 
-    habitId String
-    habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  habitId String
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
 
-    // Calendar day in the user's local timezone, formatted "YYYY-MM-DD".
-    // Stored as a string so "today" is decided by the client, not the server.
-    date String
+  // Calendar day in the user's local timezone, formatted "YYYY-MM-DD".
+  // Stored as a string so "today" is decided by the client, not the server.
+  date String
 
-    createdAt DateTime @default(now())
+  createdAt DateTime @default(now())
 
-    @@unique([habitId, date])
+  @@unique([habitId, date])
 }

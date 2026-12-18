@@ -108,7 +108,6 @@ const generateImage = async (
   }
 
   const { results } = await response.json();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const photos: any[] = results;
 
   for (const photo of rankWallpaperPhotos(photos, orientation)) {

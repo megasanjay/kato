@@ -267,7 +267,10 @@ const decodeEntities = (text: string): string =>
   text.replace(/&(#\d+|#x[\da-f]+|[a-z]+\d*);/gi, (match, entity: string) => {
     if (entity[0] === "#") {
       const isHex = entity[1] === "x" || entity[1] === "X";
-      const code = Number.parseInt(entity.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+      const code = Number.parseInt(
+        entity.slice(isHex ? 2 : 1),
+        isHex ? 16 : 10,
+      );
 
       return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
         ? String.fromCodePoint(code)

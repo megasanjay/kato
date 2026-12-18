@@ -11,7 +11,7 @@ export default defineNuxtConfig({
       "*/15 * * * *": ["rss:refresh"],
     },
   },
-  modules: ["@nuxt/ui", "nuxt-auth-utils", "dayjs-nuxt", "@nuxt/eslint"],
+  modules: ["@nuxt/ui", "nuxt-auth-utils", "dayjs-nuxt"],
   // @nuxt/fonts is registered by @nuxt/ui, which only loads 400-700.
   // 300 is needed for the `font-light` text under the clock.
   fonts: {
@@ -72,7 +72,6 @@ export default defineNuxtConfig({
       },
     },
   },
-  eslint: {},
   vue: {
     compilerOptions: {
       // Wallpaper parallax (img-auto-parallax), registered on the client only.

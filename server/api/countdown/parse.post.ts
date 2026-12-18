@@ -75,7 +75,11 @@ export default defineEventHandler(async (event) => {
     public: { limits, siteUrl },
   } = useRuntimeConfig(event);
   const schema = z.object({
-    text: z.string().trim().min(1).max(limits.text.titleMaxLength * 2),
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(limits.text.titleMaxLength * 2),
     timeZone: z.string().refine(isTimeZone).catch("UTC"),
   });
 
