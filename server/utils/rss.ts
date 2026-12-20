@@ -286,11 +286,14 @@ const stripHtml = (html: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Dates are cut off at now. Some feeds date posts in the future (BBC trailers
+// use the air date), which would pin them to the top of the list until then.
 const parseDate = (raw: unknown): Date => {
-  if (!raw) return new Date();
+  const now = new Date();
+  if (!raw) return now;
   const d = new Date(String(raw).trim());
 
-  return isNaN(d.getTime()) ? new Date() : d;
+  return isNaN(d.getTime()) || d > now ? now : d;
 };
 
 const asText = (value: unknown): string =>
@@ -441,8 +444,8 @@ export const fetchFeed = async (
 };
 
 /**
- * Fetches a feed, adds posts not seen before, trims to the newest
- * `itemsPerFeed`, and updates the feed's title and lastFetchedAt.
+ * Fetches a feed, adds posts not seen before, corrects future dates, trims to
+ * the newest `itemsPerFeed`, and updates the feed's title and lastFetchedAt.
  */
 export const refreshFeed = async (
   db: PrismaClient,
@@ -471,6 +474,20 @@ export const refreshFeed = async (
   if (newItems.length > 0) {
     await db.rssFeedItem.createMany({
       data: newItems.map((item) => ({ feedId: feed.id, ...item })),
+    });
+  }
+
+  // Posts stored before parseDate had a cutoff can still have future dates, and
+  // known posts aren't updated above. Use the time they were added instead.
+  const futureItems = await db.rssFeedItem.findMany({
+    where: { feedId: feed.id, pubDate: { gt: new Date() } },
+    select: { id: true, createdAt: true },
+  });
+
+  for (const item of futureItems) {
+    await db.rssFeedItem.updateMany({
+      where: { id: item.id },
+      data: { pubDate: item.createdAt },
     });
   }
 
