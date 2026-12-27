@@ -1,10 +1,10 @@
-export type SeasonalEffect = "snow" | "petals" | "fireflies" | "leaves";
+import type { Dayjs } from "dayjs";
+
+export type SeasonalEffect = "snow" | "fireflies" | "leaves";
 
 // Keyed by month, counting from 0. Northern hemisphere seasons. The gaps are
 // deliberate, so each effect still feels like an occasion when it arrives.
 const EFFECT_BY_MONTH: Partial<Record<number, SeasonalEffect>> = {
-  2: "petals",
-  3: "petals",
   5: "fireflies",
   6: "fireflies",
   9: "leaves",
@@ -12,6 +12,16 @@ const EFFECT_BY_MONTH: Partial<Record<number, SeasonalEffect>> = {
   11: "snow",
 };
 
-/** The wallpaper effect for a month (0-11), or null in months without one. */
-export const seasonalEffectForMonth = (month: number): SeasonalEffect | null =>
-  EFFECT_BY_MONTH[month] ?? null;
+// Fireflies look out of place in daylight. They stay past midnight, so they
+// don't vanish on someone still up.
+const FIREFLIES_START_HOUR = 19;
+const FIREFLIES_END_HOUR = 5;
+
+/** The wallpaper effect to show at a given time, or null when there is none. */
+export const seasonalEffectAt = (time: Dayjs): SeasonalEffect | null => {
+  const effect = EFFECT_BY_MONTH[time.month()] ?? null;
+  const isDaytime =
+    time.hour() >= FIREFLIES_END_HOUR && time.hour() < FIREFLIES_START_HOUR;
+
+  return effect === "fireflies" && isDaytime ? null : effect;
+};

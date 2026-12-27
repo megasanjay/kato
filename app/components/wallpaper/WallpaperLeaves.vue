@@ -1,10 +1,4 @@
 <script setup lang="ts">
-// Spring petals and autumn leaves fall the same way, so they share this
-// component and differ only in shape, size, color and pace.
-const props = defineProps<{
-  variant: "petals" | "leaves";
-}>();
-
 type Leaf = {
   // Fractions of the canvas, so leaves stay spread out when it resizes.
   x: number;
@@ -18,26 +12,9 @@ type Leaf = {
   opacity: number;
 };
 
-const VARIANTS = {
-  petals: {
-    colors: ["#fbcfe8", "#f9a8d4", "#fce7f3", "#fff1f2"],
-    minSize: 3,
-    sizeRange: 3,
-    minSpeed: 12,
-    // Width as a fraction of length.
-    breadth: 0.75,
-  },
-  leaves: {
-    colors: ["#d97706", "#b45309", "#c2410c", "#ca8a04"],
-    minSize: 5,
-    sizeRange: 4,
-    minSpeed: 16,
-    breadth: 0.5,
-  },
-};
+const COLORS = ["#d97706", "#b45309", "#c2410c", "#ca8a04"];
 
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
-const style = VARIANTS[props.variant];
 
 const createLeaf = (): Leaf => {
   // Bigger leaves look closer, so they also fall faster and show up more.
@@ -46,13 +23,13 @@ const createLeaf = (): Leaf => {
   return {
     x: Math.random(),
     y: Math.random(),
-    size: style.minSize + depth * style.sizeRange,
-    speed: (style.minSpeed + depth * 18) * (0.7 + Math.random() * 0.6),
+    size: 5 + depth * 4,
+    speed: (16 + depth * 18) * (0.7 + Math.random() * 0.6),
     sway: 20 + Math.random() * 30,
     phase: Math.random() * Math.PI * 2,
     // Radians per second, in either direction.
     spin: (0.2 + Math.random() * 0.4) * (Math.random() < 0.5 ? -1 : 1),
-    color: style.colors[Math.floor(Math.random() * style.colors.length)]!,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)]!,
     opacity: 0.35 + depth * 0.35,
   };
 };
@@ -86,17 +63,9 @@ useParticleCanvas(canvas, {
     context.fillStyle = leaf.color;
     context.globalAlpha = leaf.opacity;
     context.beginPath();
-    // Curve control points sit at twice the breadth the curve itself reaches.
-    const bulge = size * style.breadth * 2;
     context.moveTo(-size, 0);
-    if (props.variant === "petals") {
-      // Pointed at the stem and rounded at the tip.
-      context.bezierCurveTo(-size / 2, -bulge, size, -bulge, size, 0);
-      context.bezierCurveTo(size, bulge, -size / 2, bulge, -size, 0);
-    } else {
-      context.quadraticCurveTo(0, -bulge, size, 0);
-      context.quadraticCurveTo(0, bulge, -size, 0);
-    }
+    context.quadraticCurveTo(0, -size, size, 0);
+    context.quadraticCurveTo(0, size, -size, 0);
     context.fill();
   },
 });

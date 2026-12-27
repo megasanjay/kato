@@ -100,7 +100,7 @@ const seasonalEffect = computed(() => {
   )
     return null;
 
-  return seasonalEffectForMonth(now.value.month());
+  return seasonalEffectAt(now.value);
 });
 
 // Loaded lazily so pages without parallax never download the element. With a
@@ -303,11 +303,6 @@ const overlayClass = computed(() => {
       v-else-if="seasonalEffect === 'fireflies'"
       class="z-10"
     />
-    <WallpaperLeaves
-      v-else-if="seasonalEffect === 'petals' || seasonalEffect === 'leaves'"
-      :key="seasonalEffect"
-      :variant="seasonalEffect"
-      class="z-10"
-    />
+    <WallpaperLeaves v-else-if="seasonalEffect === 'leaves'" class="z-10" />
   </div>
 </template>

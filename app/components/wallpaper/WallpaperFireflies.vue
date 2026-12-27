@@ -23,7 +23,7 @@ const createFirefly = (): Firefly => ({
   roam: 30 + Math.random() * 50,
   pace: 0.7 + Math.random() * 0.6,
   phase: Math.random() * Math.PI * 2,
-  opacity: 0.5 + Math.random() * 0.35,
+  opacity: 0.25 + Math.random() * 0.2,
 });
 
 useParticleCanvas(canvas, {
