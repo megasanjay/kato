@@ -25,7 +25,7 @@ watch(today, async (date) => {
   <Transition name="fast-fade-blur">
     <p
       v-if="affirmation"
-      class="text-fg/75 text-sm leading-relaxed text-pretty lg:text-base"
+      class="text-fg/80 text-base leading-snug font-light tracking-tight text-balance lg:text-lg"
     >
       {{ affirmation }}
     </p>

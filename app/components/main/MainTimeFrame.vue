@@ -42,21 +42,15 @@ onBeforeUnmount(() => {
   <div
     class="wallpaper-vignette flex w-max flex-col [--vignette-spread-x:6rem] [--vignette-spread-y:4rem]"
   >
-    <p
-      v-if="!compact"
-      class="home-rise text-fg/90 text-lg font-medium tracking-tight [text-shadow:0_1px_8px_var(--wallpaper-shadow)] lg:text-xl"
-    >
-      {{ greeting }}
-    </p>
-
     <!-- Sized by height as well as width, so the clock stays clear of the
-         bottom left tabs in short windows. -->
+         bottom left tabs in short windows. The negative margin offsets the
+         digits' side bearing, so they line up with the text. -->
     <h1
       class="text-fg font-display leading-none font-semibold tracking-tighter tabular-nums [text-shadow:0_2px_16px_var(--wallpaper-shadow)]"
       :class="
         compact
           ? 'text-center text-7xl'
-          : 'home-rise mt-2 -ml-[0.01em] text-[clamp(5rem,min(12vw,20vh),13rem)] [--rise-delay:80ms]'
+          : 'home-rise -ml-[0.045em] text-[clamp(5rem,min(12vw,20vh),13rem)]'
       "
     >
       {{ formattedTime }}
@@ -67,17 +61,25 @@ onBeforeUnmount(() => {
       :class="
         compact
           ? 'mt-2 text-center text-lg'
-          : 'home-rise mt-3 text-xl [--rise-delay:160ms] lg:text-2xl xl:text-3xl'
+          : 'home-rise mt-3 text-xl [--rise-delay:80ms] lg:text-2xl xl:text-3xl'
       "
     >
       <span class="font-medium">{{ weekday }}</span>, {{ formattedDate }}
     </p>
 
-    <!-- w-0 min-w-full: wraps to the clock's width instead of widening it.
-         Short windows have no room for it above the bottom left tabs. -->
-    <MainAffirmations
+    <div
       v-if="!compact"
-      class="mt-4 line-clamp-3 w-0 min-w-full [text-shadow:0_1px_8px_var(--wallpaper-shadow)] [@media(max-height:52rem)]:hidden"
-    />
+      class="home-rise border-fg/20 mt-5 border-t pt-5 [--rise-delay:160ms] [text-shadow:0_1px_8px_var(--wallpaper-shadow)]"
+    >
+      <p class="text-fg/90 text-base font-medium tracking-tight lg:text-lg">
+        {{ greeting }}
+      </p>
+
+      <!-- w-0 min-w-full: wraps to the clock's width instead of widening it.
+           Short windows have no room for it above the bottom left tabs. -->
+      <MainAffirmations
+        class="mt-1 line-clamp-3 w-0 min-w-full [@media(max-height:56rem)]:hidden"
+      />
+    </div>
   </div>
 </template>

@@ -33,7 +33,7 @@
 /*
  * Soft radial vignette behind UI drawn on the wallpaper, so it stays legible on
  * busy backgrounds. Tune per element with --vignette-spread-x/y and
- * --vignette-opacity.
+ * --vignette-opacity, and the softness with --vignette-blur.
  */
 .wallpaper-vignette {
   position: relative;
@@ -53,7 +53,7 @@
     transparent 72%
   );
   opacity: var(--vignette-opacity, 1);
-  filter: blur(40px);
+  filter: blur(var(--vignette-blur, 40px));
 }
 
 @theme inline {

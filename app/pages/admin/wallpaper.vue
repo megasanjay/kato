@@ -87,7 +87,6 @@ onBeforeUnmount(() => {
   }
 });
 
-const clockTime = computed(() => now.value.format("h:mm"));
 const today = computed(() => now.value.format("YYYY-MM-DD"));
 
 const formattedDate = (date: string) =>
@@ -123,19 +122,6 @@ const sizedUrl = (url: string, width: number) => {
 
   return `${url}&w=${width}&q=75&fit=crop`;
 };
-
-const textClass = (wallpaper: AdminWallpaper) =>
-  wallpaper.colorMode === "light" ? "text-zinc-950" : "text-white";
-
-const shadowClass = (wallpaper: AdminWallpaper) =>
-  wallpaper.colorMode === "light"
-    ? "[text-shadow:0_1px_12px_rgba(255,255,255,0.45)]"
-    : "[text-shadow:0_2px_16px_rgba(0,0,0,0.45)]";
-
-const vignetteClass = (wallpaper: AdminWallpaper) =>
-  wallpaper.colorMode === "light"
-    ? "bg-[radial-gradient(circle,transparent_35%,rgba(255,255,255,0.3)_68%,rgba(255,255,255,0.7)_100%)]"
-    : "bg-[radial-gradient(circle,transparent_35%,rgba(0,0,0,0.45)_68%,rgba(0,0,0,0.8)_100%)]";
 
 const todayWallpaper = computed(() => {
   const today = (wallpapers.value ?? []).filter((wallpaper) =>
@@ -579,142 +565,113 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
         <h2 class="text-highlighted text-sm font-semibold">Today</h2>
 
         <div
-          class="group ring-default relative overflow-hidden rounded-3xl shadow-lg ring"
+          class="bg-default/90 ring-default overflow-hidden rounded-3xl shadow-lg ring backdrop-blur-xl"
         >
-          <div class="relative aspect-[16/9] w-full lg:aspect-[21/9]">
-            <img
-              :src="sizedUrl(todayWallpaper.url, 2000)"
+          <div class="relative">
+            <WallpaperHomePreview
+              class="bg-elevated aspect-[16/9] w-full lg:aspect-[21/9]"
+              :image-url="sizedUrl(todayWallpaper.url, 2000)"
               :alt="`Wallpaper for ${formattedDate(todayWallpaper.date)}`"
-              class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-              :style="{
-                objectPosition: wallpaperObjectPosition(todayWallpaper.focalY),
-              }"
-            />
-
-            <div
-              class="pointer-events-none absolute inset-0"
-              :class="vignetteClass(todayWallpaper)"
+              :date="todayWallpaper.date"
+              :now="now"
+              :orientation="todayWallpaper.orientation"
+              :color-mode="todayWallpaper.colorMode"
+              :focal-y="todayWallpaper.focalY"
             />
 
             <button
               type="button"
-              class="absolute inset-0 flex cursor-zoom-in items-center justify-center"
+              class="absolute inset-0 cursor-zoom-in"
               :aria-label="`Preview wallpaper for ${formattedDate(todayWallpaper.date)}`"
               @click="previewId = todayWallpaper.id"
-            >
-              <div
-                class="-mt-[6%] flex flex-col items-center"
-                :class="[
-                  textClass(todayWallpaper),
-                  shadowClass(todayWallpaper),
-                ]"
-              >
-                <span
-                  class="font-display text-6xl leading-none font-semibold tracking-tighter tabular-nums sm:text-7xl lg:text-8xl"
-                >
-                  {{ clockTime }}
-                </span>
-
-                <span
-                  class="mt-2 text-lg font-light tracking-tight sm:text-xl lg:text-2xl"
-                >
-                  {{ formattedDate(todayWallpaper.date) }}
-                </span>
-              </div>
-            </button>
-
-            <div
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 to-transparent"
             />
+          </div>
 
-            <div
-              class="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 sm:flex-row sm:items-end sm:justify-between"
-            >
-              <div class="min-w-0 text-white">
-                <p class="line-clamp-1 text-sm font-medium capitalize">
-                  {{ todayWallpaper.description }}
-                </p>
+          <!-- Below the photo, so nothing covers the previewed widgets. -->
+          <div
+            class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0">
+              <p
+                class="text-highlighted line-clamp-1 text-sm font-medium first-letter:uppercase"
+              >
+                {{ todayWallpaper.description }}
+              </p>
 
-                <p class="mt-0.5 text-xs text-white/70">
-                  <ULink
-                    :to="safeHttpUrl(todayWallpaper.portfolioUrl)"
-                    target="_blank"
-                    class="text-white/90 hover:text-white hover:underline"
-                  >
-                    {{ todayWallpaper.authorName }}
-                  </ULink>
-
-                  <template v-if="placeLabel(todayWallpaper)">
-                    · {{ placeLabel(todayWallpaper) }}
-                  </template>
-                </p>
-              </div>
-
-              <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <UButton
-                  size="sm"
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
-                  :icon="
-                    todayWallpaper.colorMode === 'light'
-                      ? 'i-lucide-sun'
-                      : 'i-lucide-moon'
-                  "
-                  :loading="updatingId === todayWallpaper.id"
-                  @click="toggleColorMode(todayWallpaper)"
-                >
-                  {{ todayWallpaper.colorMode === "light" ? "Light" : "Dark" }}
-                  text
-                </UButton>
-
-                <UButton
-                  size="sm"
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
-                  :icon="parallaxIcon(todayWallpaper)"
-                  :loading="updatingId === todayWallpaper.id"
-                  @click="toggleParallax(todayWallpaper)"
-                >
-                  {{ todayWallpaper.parallax ? "Parallax" : "Flat" }}
-                </UButton>
-
-                <UButton
-                  v-if="todayWallpaper.orientation === 'landscape'"
-                  size="sm"
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
-                  icon="i-lucide-crop"
-                  @click="cropId = todayWallpaper.id"
-                >
-                  Crop
-                </UButton>
-
-                <UButton
-                  size="sm"
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
-                  icon="material-symbols:refresh"
-                  :loading="regeneratingId === todayWallpaper.id"
-                  @click="regenerateWallpaper(todayWallpaper)"
-                >
-                  Regenerate
-                </UButton>
-
-                <UButton
-                  :to="todayWallpaper.unsplashUrl"
+              <p class="text-muted mt-0.5 text-xs">
+                <ULink
+                  :to="safeHttpUrl(todayWallpaper.portfolioUrl)"
                   target="_blank"
-                  size="sm"
-                  color="neutral"
-                  variant="solid"
-                  class="bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
-                  icon="material-symbols:open-in-new"
-                  aria-label="Open on Unsplash"
-                />
-              </div>
+                  class="text-toned hover:text-highlighted hover:underline"
+                >
+                  {{ todayWallpaper.authorName }}
+                </ULink>
+
+                <template v-if="placeLabel(todayWallpaper)">
+                  · {{ placeLabel(todayWallpaper) }}
+                </template>
+              </p>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="soft"
+                :icon="
+                  todayWallpaper.colorMode === 'light'
+                    ? 'i-lucide-sun'
+                    : 'i-lucide-moon'
+                "
+                :loading="updatingId === todayWallpaper.id"
+                @click="toggleColorMode(todayWallpaper)"
+              >
+                {{ todayWallpaper.colorMode === "light" ? "Light" : "Dark" }}
+                text
+              </UButton>
+
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="soft"
+                :icon="parallaxIcon(todayWallpaper)"
+                :loading="updatingId === todayWallpaper.id"
+                @click="toggleParallax(todayWallpaper)"
+              >
+                {{ todayWallpaper.parallax ? "Parallax" : "Flat" }}
+              </UButton>
+
+              <UButton
+                v-if="todayWallpaper.orientation === 'landscape'"
+                size="sm"
+                color="neutral"
+                variant="soft"
+                icon="i-lucide-crop"
+                @click="cropId = todayWallpaper.id"
+              >
+                Crop
+              </UButton>
+
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="soft"
+                icon="material-symbols:refresh"
+                :loading="regeneratingId === todayWallpaper.id"
+                @click="regenerateWallpaper(todayWallpaper)"
+              >
+                Regenerate
+              </UButton>
+
+              <UButton
+                :to="todayWallpaper.unsplashUrl"
+                target="_blank"
+                size="sm"
+                color="neutral"
+                variant="soft"
+                icon="material-symbols:open-in-new"
+                aria-label="Open on Unsplash"
+              />
             </div>
           </div>
         </div>
@@ -779,108 +736,23 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
               "
             >
               <div class="relative aspect-[16/10] w-full overflow-hidden">
-                <img
-                  :src="sizedUrl(wallpaper.url, 900)"
+                <WallpaperHomePreview
+                  class="bg-elevated h-full w-full"
+                  :image-url="sizedUrl(wallpaper.url, 900)"
                   :alt="`Wallpaper for ${formattedDate(wallpaper.date)}`"
-                  loading="lazy"
-                  class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  :style="{
-                    objectPosition: wallpaperObjectPosition(wallpaper.focalY),
-                  }"
-                />
-
-                <div
-                  class="pointer-events-none absolute inset-0"
-                  :class="vignetteClass(wallpaper)"
+                  :date="wallpaper.date"
+                  :now="now"
+                  :orientation="wallpaper.orientation"
+                  :color-mode="wallpaper.colorMode"
+                  :focal-y="wallpaper.focalY"
                 />
 
                 <button
                   type="button"
-                  class="absolute inset-0 flex cursor-zoom-in items-center justify-center"
+                  class="absolute inset-0 cursor-zoom-in"
                   :aria-label="`Preview wallpaper for ${formattedDate(wallpaper.date)}`"
                   @click="previewId = wallpaper.id"
-                >
-                  <div
-                    class="-mt-[8%] flex flex-col items-center"
-                    :class="[textClass(wallpaper), shadowClass(wallpaper)]"
-                  >
-                    <span
-                      class="font-display text-4xl leading-none font-semibold tracking-tighter tabular-nums"
-                    >
-                      {{ clockTime }}
-                    </span>
-
-                    <span class="mt-1 text-sm font-light">
-                      {{ formattedDate(wallpaper.date) }}
-                    </span>
-                  </div>
-                </button>
-
-                <div class="absolute top-3 left-3 flex gap-1.5">
-                  <UBadge
-                    :color="isUpcoming(wallpaper.date) ? 'primary' : 'neutral'"
-                    variant="solid"
-                    size="sm"
-                    class="shadow-sm"
-                    :label="relativeDay(wallpaper.date)"
-                  />
-
-                  <UBadge
-                    v-if="wallpaper.orientation === 'portrait'"
-                    color="neutral"
-                    variant="solid"
-                    size="sm"
-                    class="shadow-sm"
-                    icon="i-lucide-smartphone"
-                    label="Phone"
-                  />
-                </div>
-
-                <UTooltip
-                  :text="
-                    wallpaper.parallax
-                      ? 'Parallax on - click to show flat'
-                      : 'Shown flat - click to use parallax'
-                  "
-                >
-                  <button
-                    type="button"
-                    class="absolute top-3 right-12 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/35 text-white shadow-sm ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/55 disabled:cursor-wait"
-                    :disabled="updatingId === wallpaper.id"
-                    :aria-label="
-                      wallpaper.parallax
-                        ? 'Show without parallax'
-                        : 'Use the parallax effect'
-                    "
-                    @click="toggleParallax(wallpaper)"
-                  >
-                    <UIcon :name="parallaxIcon(wallpaper)" class="size-4" />
-                  </button>
-                </UTooltip>
-
-                <UTooltip
-                  :text="`Text is ${wallpaper.colorMode} - click to switch`"
-                >
-                  <button
-                    type="button"
-                    class="absolute top-3 right-3 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/35 text-white shadow-sm ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/55 disabled:cursor-wait"
-                    :disabled="updatingId === wallpaper.id"
-                    :aria-label="`Switch to ${wallpaper.colorMode === 'light' ? 'dark' : 'light'} mode`"
-                    @click="toggleColorMode(wallpaper)"
-                  >
-                    <UIcon
-                      :name="
-                        updatingId === wallpaper.id
-                          ? 'i-lucide-loader-circle'
-                          : wallpaper.colorMode === 'light'
-                            ? 'i-lucide-sun'
-                            : 'i-lucide-moon'
-                      "
-                      class="size-4"
-                      :class="updatingId === wallpaper.id && 'animate-spin'"
-                    />
-                  </button>
-                </UTooltip>
+                />
 
                 <div
                   v-if="regeneratingId === wallpaper.id"
@@ -896,6 +768,26 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
 
               <div class="flex flex-1 flex-col gap-3 p-4">
                 <div class="min-w-0 space-y-1">
+                  <div class="mb-2 flex gap-1.5">
+                    <UBadge
+                      :color="
+                        isUpcoming(wallpaper.date) ? 'primary' : 'neutral'
+                      "
+                      variant="soft"
+                      size="sm"
+                      :label="relativeDay(wallpaper.date)"
+                    />
+
+                    <UBadge
+                      v-if="wallpaper.orientation === 'portrait'"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      icon="i-lucide-smartphone"
+                      label="Phone"
+                    />
+                  </div>
+
                   <div class="flex items-baseline justify-between gap-2">
                     <p class="text-highlighted text-sm font-semibold">
                       {{ shortDate(wallpaper.date) }}
@@ -930,6 +822,46 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
                   </ULink>
 
                   <div class="flex shrink-0 items-center gap-0.5">
+                    <UTooltip
+                      :text="`Text is ${wallpaper.colorMode} - click to switch`"
+                    >
+                      <UButton
+                        size="sm"
+                        color="neutral"
+                        variant="ghost"
+                        :icon="
+                          wallpaper.colorMode === 'light'
+                            ? 'i-lucide-sun'
+                            : 'i-lucide-moon'
+                        "
+                        :aria-label="`Switch to ${wallpaper.colorMode === 'light' ? 'dark' : 'light'} mode`"
+                        :loading="updatingId === wallpaper.id"
+                        @click="toggleColorMode(wallpaper)"
+                      />
+                    </UTooltip>
+
+                    <UTooltip
+                      :text="
+                        wallpaper.parallax
+                          ? 'Parallax on - click to show flat'
+                          : 'Shown flat - click to use parallax'
+                      "
+                    >
+                      <UButton
+                        size="sm"
+                        color="neutral"
+                        variant="ghost"
+                        :icon="parallaxIcon(wallpaper)"
+                        :aria-label="
+                          wallpaper.parallax
+                            ? 'Show without parallax'
+                            : 'Use the parallax effect'
+                        "
+                        :disabled="updatingId === wallpaper.id"
+                        @click="toggleParallax(wallpaper)"
+                      />
+                    </UTooltip>
+
                     <UTooltip
                       v-if="wallpaper.orientation === 'landscape'"
                       text="Adjust crop"
@@ -1045,46 +977,21 @@ const regenerateWallpaper = async (wallpaper: AdminWallpaper) => {
       <template #body>
         <div
           v-if="previewWallpaper"
-          class="relative h-full w-full overflow-hidden"
+          class="flex h-full w-full flex-col overflow-hidden"
         >
-          <img
-            :src="previewWallpaper.url"
+          <WallpaperHomePreview
+            class="min-h-0 w-full flex-1"
+            :image-url="previewWallpaper.url"
             :alt="`Wallpaper for ${formattedDate(previewWallpaper.date)}`"
-            class="absolute inset-0 h-full w-full object-cover"
-            :style="{
-              objectPosition: wallpaperObjectPosition(previewWallpaper.focalY),
-            }"
+            :date="previewWallpaper.date"
+            :now="now"
+            :orientation="previewWallpaper.orientation"
+            :color-mode="previewWallpaper.colorMode"
+            :focal-y="previewWallpaper.focalY"
           />
 
           <div
-            class="pointer-events-none absolute inset-0"
-            :class="vignetteClass(previewWallpaper)"
-          />
-
-          <div
-            class="absolute inset-x-0 top-[30%] flex -translate-y-1/2 justify-center px-4"
-          >
-            <div
-              class="flex flex-col items-center"
-              :class="[
-                textClass(previewWallpaper),
-                shadowClass(previewWallpaper),
-              ]"
-            >
-              <span
-                class="font-display text-8xl leading-none font-semibold tracking-tighter tabular-nums md:text-9xl"
-              >
-                {{ clockTime }}
-              </span>
-
-              <span class="mt-3 text-2xl font-light tracking-tight md:text-3xl">
-                {{ formattedDate(previewWallpaper.date) }}
-              </span>
-            </div>
-          </div>
-
-          <div
-            class="absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/75 to-transparent p-6 pt-20 text-white sm:flex-row sm:items-end sm:justify-between"
+            class="flex flex-col gap-3 px-6 py-4 text-white sm:flex-row sm:items-center sm:justify-between"
           >
             <div class="min-w-0">
               <p class="text-sm font-medium first-letter:uppercase">
