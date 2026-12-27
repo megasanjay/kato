@@ -89,15 +89,19 @@ const showParallax = computed(
   () => wantsParallax.value && isParallaxDefined.value,
 );
 
-// Falls in December by the visitor's own clock, and only on the home page layout.
+// Follows the visitor's own clock, and only shows on the home page layout.
 const now = useNow();
-const showSnow = computed(
-  () =>
-    props.overlayMode === "vignette" &&
-    preferences.value.seasonalEffects &&
-    now.value?.month() === 11 && // Months count from 0.
-    !prefersReducedMotion.value,
-);
+const seasonalEffect = computed(() => {
+  if (
+    !now.value ||
+    props.overlayMode !== "vignette" ||
+    !preferences.value.seasonalEffects ||
+    prefersReducedMotion.value
+  )
+    return null;
+
+  return seasonalEffectForMonth(now.value.month());
+});
 
 // Loaded lazily so pages without parallax never download the element. With a
 // precomputed depth map it never loads the depth model or ONNX Runtime either.
@@ -294,6 +298,16 @@ const overlayClass = computed(() => {
       :class="overlayClass"
     />
 
-    <WallpaperSnow v-if="showSnow" class="z-10" />
+    <WallpaperSnow v-if="seasonalEffect === 'snow'" class="z-10" />
+    <WallpaperFireflies
+      v-else-if="seasonalEffect === 'fireflies'"
+      class="z-10"
+    />
+    <WallpaperLeaves
+      v-else-if="seasonalEffect === 'petals' || seasonalEffect === 'leaves'"
+      :key="seasonalEffect"
+      :variant="seasonalEffect"
+      class="z-10"
+    />
   </div>
 </template>
