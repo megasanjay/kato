@@ -350,6 +350,23 @@ pre {
   }
 }
 
+/*
+ * Keeps everything but the clock in the background on the home page. Only with
+ * a mouse, since touch screens can't hover to bring it back. `:focus-visible`
+ * covers typing and keyboard use, without staying bright after a mouse click.
+ */
+@media (hover: hover) {
+  .dim-until-hover {
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+  }
+
+  .dim-until-hover:hover,
+  .dim-until-hover:has(:focus-visible) {
+    opacity: 1;
+  }
+}
+
 /* #endregion  /**======== Transitions =========== */
 
 .glass-container {

@@ -6,10 +6,9 @@ export interface TabItem {
 }
 
 // `bar` is the edge the tab buttons sit on. Use the edge the panel is anchored
-// to, so they don't move when tabs of different heights are swapped. The bottom
-// bar is dimmed until hovered or focused; the top one doubles as the panel's
-// heading. The bottom panel is also kept short, so it stays secondary to the
-// clock above it.
+// to, so they don't move when tabs of different heights are swapped. The top
+// bar doubles as the panel's heading. The bottom panel is also kept short, so
+// it stays secondary to the clock above it.
 const props = withDefaults(
   defineProps<{
     items: TabItem[];
@@ -53,7 +52,7 @@ const activeLabel = computed(
       :class="
         bar === 'top'
           ? 'flex items-center justify-between gap-3'
-          : 'absolute top-full left-0 z-10 w-full opacity-60 transition-opacity duration-300 focus-within:opacity-100 hover:opacity-100'
+          : 'absolute top-full left-0 z-10 w-full'
       "
     >
       <Transition v-if="bar === 'top'" name="fast-fade-blur" mode="out-in">

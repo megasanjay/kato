@@ -117,13 +117,20 @@ onBeforeUnmount(() => {
           v-if="mounted"
           class="top-left flex flex-col items-start justify-start"
         >
-          <MainTimeFrame />
+          <!-- Minimal mode frees the space below, so the clock grows into it.
+               Scaled rather than resized, so the text doesn't rewrap midway. -->
+          <MainTimeFrame
+            class="origin-top-left transition-transform duration-500 ease-out motion-reduce:transition-none"
+            :class="{ 'scale-140': minimal }"
+          />
         </div>
       </Transition>
 
       <Transition name="fast-fade-blur" appear mode="out-in">
         <div v-show="!minimal" class="top-right">
-          <MainRotatingTabs class="home-rise [--rise-delay:240ms]" />
+          <MainRotatingTabs
+            class="home-rise dim-until-hover [--rise-delay:240ms]"
+          />
         </div>
       </Transition>
 
@@ -131,7 +138,7 @@ onBeforeUnmount(() => {
         <!-- Minimal mode hides the tabs (toggled from the buttons on the right). -->
         <div v-show="!minimal" class="bottom-left">
           <div
-            class="wallpaper-vignette home-rise w-full max-w-lg [--rise-delay:320ms]"
+            class="wallpaper-vignette home-rise dim-until-hover w-full max-w-lg [--rise-delay:320ms]"
           >
             <MainTabs />
           </div>
@@ -141,7 +148,7 @@ onBeforeUnmount(() => {
       <Transition name="fast-fade-blur" appear mode="out-in">
         <div class="bottom-right flex flex-col items-end justify-end gap-2">
           <div
-            class="wallpaper-vignette home-rise flex flex-col items-end gap-2 [--rise-delay:400ms]"
+            class="wallpaper-vignette home-rise dim-until-hover flex flex-col items-end gap-2 [--rise-delay:400ms]"
           >
             <MainStaticCountdown />
 
