@@ -214,7 +214,7 @@ const onEditKeydown = (e: KeyboardEvent, todo: Todo) => {
         <button
           type="submit"
           aria-label="Add"
-          class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 touch-hit flex cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newContent.trim()"
         >
           <UIcon name="i-lucide-plus" class="size-4" />
@@ -223,7 +223,7 @@ const onEditKeydown = (e: KeyboardEvent, todo: Todo) => {
         <UTooltip v-if="completedCount > 0" text="Clear completed tasks">
           <button
             type="button"
-            class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 touch-hit flex cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="isClearingCompleted"
             @click="clearCompletedTodos"
           >

@@ -115,16 +115,24 @@ onBeforeUnmount(() => {
       <Transition name="fast-fade-blur" appear mode="out-in">
         <div
           v-if="mounted"
-          class="top-center flex flex-col items-center justify-center"
+          class="top-left flex flex-col items-start justify-start"
         >
           <MainTimeFrame />
         </div>
       </Transition>
 
       <Transition name="fast-fade-blur" appear mode="out-in">
+        <div v-show="!minimal" class="top-right">
+          <MainRotatingTabs />
+        </div>
+      </Transition>
+
+      <Transition name="fast-fade-blur" appear mode="out-in">
         <!-- Minimal mode hides the tabs (toggled from the buttons on the right). -->
-        <div v-show="!minimal" class="bottom-left wallpaper-vignette">
-          <MainTabs />
+        <div v-show="!minimal" class="bottom-left">
+          <div class="wallpaper-vignette w-full max-w-lg">
+            <MainTabs />
+          </div>
         </div>
       </Transition>
 
@@ -150,6 +158,7 @@ onBeforeUnmount(() => {
   grid-row-gap: 0px;
 }
 
+.top-right,
 .bottom-left,
 .bottom-right {
   /* Keeps translucent text legible on bright wallpapers. */
@@ -166,7 +175,12 @@ onBeforeUnmount(() => {
 .bottom-right {
   grid-area: 7 / 8 / 12 / 12;
 }
-.top-center {
-  grid-area: 2 / 3 / 5 / 11;
+.top-left {
+  grid-area: 2 / 2 / 7 / 7;
+}
+.top-right {
+  grid-area: 2 / 7 / 7 / 12;
+  min-width: 0;
+  min-height: 0;
 }
 </style>

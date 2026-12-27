@@ -549,7 +549,7 @@ const doneTodayCount = computed(() =>
         <button
           type="submit"
           aria-label="Add"
-          class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+          class="text-fg/50 hover:text-fg/80 touch-hit flex cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="isAdding || !newName.trim()"
         >
           <UIcon name="i-lucide-plus" class="size-4" />
@@ -571,7 +571,6 @@ const doneTodayCount = computed(() =>
           >
         </div>
         <span class="w-8" />
-        <span class="w-3.5" />
       </div>
 
       <UModal v-model:open="isYearOpen" :ui="{ content: 'sm:max-w-3xl' }">
@@ -730,7 +729,7 @@ const doneTodayCount = computed(() =>
             :class="
               props.stacked
                 ? 'col-span-3 row-start-2 justify-between'
-                : 'gap-1.5'
+                : 'order-1 gap-1.5'
             "
           >
             <UTooltip
@@ -771,7 +770,10 @@ const doneTodayCount = computed(() =>
             <button
               type="button"
               class="hover:text-fg/90 touch-hit flex w-8 cursor-pointer items-center justify-end gap-0.5 text-xs tabular-nums transition-colors"
-              :class="streakFor(habit) > 0 ? 'text-fg/70' : 'text-fg/35'"
+              :class="[
+                streakFor(habit) > 0 ? 'text-fg/70' : 'text-fg/35',
+                props.stacked ? '' : 'order-1',
+              ]"
               @click="openYear(habit)"
             >
               <UIcon name="i-lucide-flame" class="size-3" />
@@ -779,6 +781,8 @@ const doneTodayCount = computed(() =>
             </button>
           </UTooltip>
 
+          <!-- Shown before the day circles (which have order-1) on desktop, so
+               streaks can sit flush with the panel's edge. -->
           <button
             type="button"
             class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit transition-colors"

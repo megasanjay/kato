@@ -32,15 +32,23 @@ onBeforeUnmount(() => {
     class="wallpaper-vignette flex w-max flex-col [--vignette-spread-x:6rem] [--vignette-spread-y:4rem]"
   >
     <h1
-      class="text-fg font-display text-center leading-none font-semibold tracking-tighter tabular-nums [text-shadow:0_2px_16px_var(--wallpaper-shadow)]"
-      :class="compact ? 'text-7xl' : 'text-8xl md:text-9xl'"
+      class="text-fg font-display leading-none font-semibold tracking-tighter tabular-nums [text-shadow:0_2px_16px_var(--wallpaper-shadow)]"
+      :class="
+        compact
+          ? 'text-center text-7xl'
+          : '-mt-1.5 -ml-0.5 text-7xl lg:-mt-3 lg:-ml-1 lg:text-9xl'
+      "
     >
       {{ formattedTime }}
     </h1>
 
     <p
-      class="text-fg/90 w-full text-center font-light tracking-tight [text-shadow:0_1px_8px_var(--wallpaper-shadow)]"
-      :class="compact ? 'mt-2 text-lg' : 'mt-3 text-2xl md:text-3xl'"
+      class="text-fg/90 w-full font-light tracking-tight [text-shadow:0_1px_8px_var(--wallpaper-shadow)]"
+      :class="
+        compact
+          ? 'mt-2 text-center text-lg'
+          : 'mt-3 text-xl lg:text-2xl xl:text-3xl'
+      "
     >
       {{ formattedDate }}
     </p>

@@ -474,7 +474,7 @@ const deleteCountdown = async (id: string) => {
         <UTooltip text="Add a countdown">
           <button
             type="button"
-            class="text-fg/50 hover:text-fg/80 touch-hit cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+            class="text-fg/50 hover:text-fg/80 touch-hit flex cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             :disabled="isFull"
             @click="openCreateModal"
           >
@@ -652,7 +652,7 @@ const deleteCountdown = async (id: string) => {
         <li
           v-for="countdown in sortedCountdowns"
           :key="countdown.id"
-          class="group/item flex items-start gap-3"
+          class="group/item relative flex items-start gap-3"
         >
           <button
             type="button"
@@ -692,16 +692,23 @@ const deleteCountdown = async (id: string) => {
                 </p>
               </div>
 
-              <p class="text-fg/40 shrink-0 text-[11px] tabular-nums">
+              <p
+                class="text-fg/40 shrink-0 text-[11px] tabular-nums transition-opacity"
+                :class="{
+                  'pointer-fine:group-hover/item:opacity-0': !props.addOnly,
+                }"
+              >
                 {{ formatTargetDate(countdown.nextTargetAt) }}
               </p>
             </div>
           </button>
 
+          <!-- With a mouse, this takes the date's place on hover, so dates can
+               sit flush with the panel's edge. -->
           <button
             v-if="!props.addOnly"
             type="button"
-            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit mt-0.5 shrink-0 cursor-pointer transition-colors"
+            class="text-fg/0 group-hover/item:text-fg/45 hover:!text-fg/70 pointer-coarse:text-fg/35 touch-hit mt-0.5 shrink-0 cursor-pointer transition-colors pointer-fine:absolute pointer-fine:top-0 pointer-fine:right-0"
             @click="deleteCountdown(countdown.id)"
           >
             <UIcon name="material-symbols:delete" class="size-3.5" />
