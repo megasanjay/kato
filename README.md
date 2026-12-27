@@ -10,7 +10,7 @@ Try it at **[kato.day](https://kato.day)**. It's free, and you can start without
 
 ## What you get
 
-- **A calming wallpaper** that fills the screen and gently moves with your mouse, or with your phone as you tilt it. Kato switches between light and dark mode to suit it.
+- **A calming wallpaper** that fills the screen and gently moves with your mouse, or with your finger as you drag on a phone. Kato switches between light and dark mode to suit it.
 - **A clock**, big and clear, right in the middle.
 - **To Do**: a simple list for today. Type a task, press Enter, done.
 - **Habits**: tick off what you did each day, watch your streaks grow and see your whole year at a glance. You can save your year as an image or share it.
