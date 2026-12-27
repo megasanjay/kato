@@ -332,6 +332,24 @@ pre {
   transition: all 0.5s ease-in;
 }
 
+/*
+ * Staggered entrance for the home page; set the order with --rise-delay. Fills
+ * backwards only, so no transform is left behind once it has played.
+ */
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-rise {
+    animation: home-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1)
+      var(--rise-delay, 0ms) backwards;
+  }
+}
+
 /* #endregion  /**======== Transitions =========== */
 
 .glass-container {

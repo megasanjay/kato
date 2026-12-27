@@ -149,13 +149,13 @@ const formatDate = (raw: string) => {
             <div class="min-w-0 flex-1">
               <p
                 class="group-hover/item:text-fg/95 truncate text-sm transition-colors"
-                :class="isRead(item) ? 'text-fg/50' : 'text-fg/90 font-medium'"
+                :class="isRead(item) ? 'text-fg/45' : 'text-fg/75'"
               >
                 {{ item.title || "(untitled)" }}
               </p>
 
               <p
-                class="text-fg/55 group-hover/item:text-fg/70 truncate text-xs transition-colors"
+                class="text-fg/45 group-hover/item:text-fg/70 truncate text-xs transition-colors"
               >
                 {{ feedName(item) }}
               </p>

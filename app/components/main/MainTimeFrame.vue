@@ -9,7 +9,18 @@ const now = ref(dayjs());
 const formattedTime = computed(() => {
   return now.value.format("h:mm");
 });
-const formattedDate = computed(() => now.value.format("dddd, MMMM D, YYYY"));
+const weekday = computed(() => now.value.format("dddd"));
+const formattedDate = computed(() => now.value.format("MMMM D"));
+
+const { user } = useUserSession();
+
+const greeting = computed(() => {
+  const hour = now.value.hour();
+  const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const name = user.value?.firstName || user.value?.username;
+
+  return name ? `Good ${timeOfDay}, ${name}` : `Good ${timeOfDay}`;
+});
 
 let intervalId: ReturnType<typeof setInterval> | undefined;
 
@@ -31,12 +42,21 @@ onBeforeUnmount(() => {
   <div
     class="wallpaper-vignette flex w-max flex-col [--vignette-spread-x:6rem] [--vignette-spread-y:4rem]"
   >
+    <p
+      v-if="!compact"
+      class="home-rise text-fg/90 text-lg font-medium tracking-tight [text-shadow:0_1px_8px_var(--wallpaper-shadow)] lg:text-xl"
+    >
+      {{ greeting }}
+    </p>
+
+    <!-- Sized by height as well as width, so the clock stays clear of the
+         bottom left tabs in short windows. -->
     <h1
       class="text-fg font-display leading-none font-semibold tracking-tighter tabular-nums [text-shadow:0_2px_16px_var(--wallpaper-shadow)]"
       :class="
         compact
           ? 'text-center text-7xl'
-          : '-mt-1.5 -ml-0.5 text-7xl lg:-mt-3 lg:-ml-1 lg:text-9xl'
+          : 'home-rise mt-2 -ml-[0.01em] text-[clamp(5rem,min(12vw,20vh),13rem)] [--rise-delay:80ms]'
       "
     >
       {{ formattedTime }}
@@ -47,10 +67,17 @@ onBeforeUnmount(() => {
       :class="
         compact
           ? 'mt-2 text-center text-lg'
-          : 'mt-3 text-xl lg:text-2xl xl:text-3xl'
+          : 'home-rise mt-3 text-xl [--rise-delay:160ms] lg:text-2xl xl:text-3xl'
       "
     >
-      {{ formattedDate }}
+      <span class="font-medium">{{ weekday }}</span>, {{ formattedDate }}
     </p>
+
+    <!-- w-0 min-w-full: wraps to the clock's width instead of widening it.
+         Short windows have no room for it above the bottom left tabs. -->
+    <MainAffirmations
+      v-if="!compact"
+      class="mt-4 line-clamp-3 w-0 min-w-full [text-shadow:0_1px_8px_var(--wallpaper-shadow)] [@media(max-height:52rem)]:hidden"
+    />
   </div>
 </template>

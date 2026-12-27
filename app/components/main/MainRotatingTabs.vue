@@ -60,10 +60,7 @@ onMounted(() => {
     <TabWrapper v-model="activeTab" :items="tabs" bar="top">
       <!-- The tabs stay mounted and share one grid cell, so rotating
            crossfades them without refetching or losing half-typed text. -->
-      <div
-        class="grid grid-cols-1 items-start"
-        :class="{ 'text-right': !loggedIn }"
-      >
+      <div class="grid grid-cols-1 items-start">
         <Transition name="fast-fade-blur">
           <div
             v-show="activeTab === 'todo'"

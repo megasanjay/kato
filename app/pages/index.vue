@@ -123,14 +123,16 @@ onBeforeUnmount(() => {
 
       <Transition name="fast-fade-blur" appear mode="out-in">
         <div v-show="!minimal" class="top-right">
-          <MainRotatingTabs />
+          <MainRotatingTabs class="home-rise [--rise-delay:240ms]" />
         </div>
       </Transition>
 
       <Transition name="fast-fade-blur" appear mode="out-in">
         <!-- Minimal mode hides the tabs (toggled from the buttons on the right). -->
         <div v-show="!minimal" class="bottom-left">
-          <div class="wallpaper-vignette w-full max-w-lg">
+          <div
+            class="wallpaper-vignette home-rise w-full max-w-lg [--rise-delay:320ms]"
+          >
             <MainTabs />
           </div>
         </div>
@@ -138,7 +140,9 @@ onBeforeUnmount(() => {
 
       <Transition name="fast-fade-blur" appear mode="out-in">
         <div class="bottom-right flex flex-col items-end justify-end gap-2">
-          <div class="wallpaper-vignette flex flex-col items-end gap-2">
+          <div
+            class="wallpaper-vignette home-rise flex flex-col items-end gap-2 [--rise-delay:400ms]"
+          >
             <MainStaticCountdown />
 
             <MainNavigationButtons />
