@@ -3,7 +3,7 @@ export default defineEventHandler(async (event) => {
 
   const preferences = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { wallpaperParallax: true },
+    select: { wallpaperParallax: true, seasonalEffects: true },
   });
 
   if (!preferences) {

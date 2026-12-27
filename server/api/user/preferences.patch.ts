@@ -3,6 +3,7 @@ import { z } from "zod";
 const preferencesSchema = z
   .object({
     wallpaperParallax: z.boolean(),
+    seasonalEffects: z.boolean(),
   })
   .partial()
   .strict();
@@ -24,6 +25,6 @@ export default defineEventHandler(async (event) => {
   return prisma.user.update({
     where: { id: user.id },
     data: body.data,
-    select: { wallpaperParallax: true },
+    select: { wallpaperParallax: true, seasonalEffects: true },
   });
 });

@@ -2,12 +2,14 @@
 // fetch key so a change in Settings shows up everywhere without a refetch.
 type UserPreferences = {
   wallpaperParallax: boolean;
+  seasonalEffects: boolean;
 };
 
 const PREFERENCES_KEY = "user-preferences";
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   wallpaperParallax: true,
+  seasonalEffects: true,
 };
 
 export const useUserPreferences = () => {

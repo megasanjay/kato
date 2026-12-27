@@ -191,6 +191,11 @@ const parallaxEnabled = computed({
   set: (wallpaperParallax) => updatePreferences({ wallpaperParallax }),
 });
 
+const seasonalEffectsEnabled = computed({
+  get: () => preferences.value.seasonalEffects,
+  set: (seasonalEffects) => updatePreferences({ seasonalEffects }),
+});
+
 const dateLabel = (date: string) =>
   date === today ? "Today" : dayjs(date).format("dddd, MMMM D");
 </script>
@@ -203,11 +208,17 @@ const dateLabel = (date: string) =>
       description="Today's photo, who took it, and the ones that came before."
     />
 
-    <UCard class="shrink-0" :ui="{ body: 'p-4 sm:px-6 sm:py-4' }">
+    <UCard class="shrink-0" :ui="{ body: 'space-y-4 p-4 sm:px-6 sm:py-4' }">
       <USwitch
         v-model="parallaxEnabled"
         label="Wallpaper motion"
         description="Gently moves the home wallpaper as you move your mouse or drag a finger across the screen."
+      />
+
+      <USwitch
+        v-model="seasonalEffectsEnabled"
+        label="Seasonal effects"
+        description="Adds a subtle touch to the home wallpaper at certain times of year, like light snow in December."
       />
     </UCard>
 
