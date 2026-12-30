@@ -1,5 +1,5 @@
-// Natural-language countdown parsing with chrono-node. Runs entirely in the
-// browser: "Spring begins on March 20, 2027 at 1:25 PM PDT" becomes a title
+// Natural-language countdown parsing: an AI model on the server, with
+// chrono-node in the browser as the fallback. "Spring begins on March 20, 2027 at 1:25 PM PDT" becomes a title
 // ("Spring begins") and a local date-time for the form.
 import * as chrono from "chrono-node";
 
@@ -8,6 +8,9 @@ export interface ParsedCountdown {
   // Local "YYYY-MM-DDTHH:mm", ready for a datetime-local input.
   targetDate: string;
 }
+
+/** Which parser read the text: the server's AI model or chrono-node in the browser. */
+export type CountdownParseSource = "ai" | "local";
 
 // Words left dangling at the ends of the title once the date text is removed.
 const EDGE_FILLER =
@@ -41,7 +44,8 @@ const cleanTitle = (text: string, results: chrono.ParsedResult[]) => {
 export const useCountdownParser = () => {
   const dayjs = useDayjs();
 
-  const parse = (text: string): ParsedCountdown | null => {
+  // Only finds one event: chrono sees dates, not which text belongs to each.
+  const parseLocally = (text: string): ParsedCountdown | null => {
     const results = chrono.parse(text, new Date(), { forwardDate: true });
     const first = results[0];
     if (!first) return null;
@@ -57,37 +61,49 @@ export const useCountdownParser = () => {
     };
   };
 
-  // Server-side parse with an OpenRouter model. Null on any failure so the
-  // caller can fall back to `parse`.
-  const parseWithAI = async (text: string): Promise<ParsedCountdown | null> => {
+  // Server-side parse with an OpenRouter model. Empty on any failure so the
+  // caller can fall back to `parseLocally`.
+  const parseWithAI = async (text: string): Promise<ParsedCountdown[]> => {
     try {
-      const result = await $fetch<{
-        title: string;
-        date: string;
-        time: string | null;
-        timeZone: string | null;
+      const { events } = await $fetch<{
+        events: {
+          title: string;
+          date: string;
+          time: string | null;
+          timeZone: string | null;
+        }[];
       }>("/api/countdown/parse", {
         method: "POST",
         body: { text, timeZone: dayjs.tz.guess() },
       });
 
-      const wallTime = `${result.date} ${result.time ?? "00:00"}`;
-      // A zone named in the text ("PDT") is converted to the user's local time.
-      const target =
-        result.time && result.timeZone
-          ? dayjs.tz(wallTime, result.timeZone).local()
-          : dayjs(wallTime);
+      return events.flatMap(({ title, date, time, timeZone }) => {
+        const wallTime = `${date} ${time ?? "00:00"}`;
+        // A zone named in the text ("PDT") is converted to the user's local time.
+        const target =
+          time && timeZone
+            ? dayjs.tz(wallTime, timeZone).local()
+            : dayjs(wallTime);
 
-      if (!target.isValid()) return null;
-
-      return {
-        title: result.title,
-        targetDate: target.format("YYYY-MM-DDTHH:mm"),
-      };
+        return target.isValid()
+          ? [{ title, targetDate: target.format("YYYY-MM-DDTHH:mm") }]
+          : [];
+      });
     } catch {
-      return null;
+      return [];
     }
   };
 
-  return { parse, parseWithAI };
+  /** Finds the events in the text and says which parser read it. */
+  const parse = async (
+    text: string,
+  ): Promise<{ events: ParsedCountdown[]; source: CountdownParseSource }> => {
+    const events = await parseWithAI(text);
+    if (events.length > 0) return { events, source: "ai" };
+
+    const local = parseLocally(text);
+    return { events: local ? [local] : [], source: "local" };
+  };
+
+  return { parse };
 };

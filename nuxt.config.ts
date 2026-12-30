@@ -35,6 +35,10 @@ export default defineNuxtConfig({
       countdownModels: ["upstage/solar-mini-4-5", "inclusionai/ling-3.0-flash"],
       // Per-user limits on /api/countdown/parse.
       countdownRateLimit: { perMinute: 10, perDay: 100 },
+      // Long enough for a pasted booking confirmation or invitation.
+      countdownTextMaxLength: 2000,
+      // Events returned from one piece of text.
+      countdownMaxEvents: 10,
     },
     public: {
       // Canonical origin used for sitemap, robots.txt, canonical links and

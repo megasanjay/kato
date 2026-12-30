@@ -83,18 +83,35 @@ const quickText = ref("");
 const countdownParser = useCountdownParser();
 
 const isParsing = ref(false);
+const parseSource = ref<CountdownParseSource | null>(null);
+
+// Filled only when the text holds several events. The modal then shows them as
+// a checklist in place of the single-countdown fields.
+const foundEvents = ref<(ParsedCountdown & { selected: boolean })[]>([]);
+const selectedEvents = computed(() =>
+  foundEvents.value.filter((event) => event.selected),
+);
+const slotsLeft = computed(() => ITEM_LIMIT - countdowns.value.length);
+
+// Bumped on reset, so a slow parse can't fill a form that has since been closed.
+let parseId = 0;
 
 const fillFromText = async () => {
   if (!quickText.value.trim() || isParsing.value) return;
 
+  const id = ++parseId;
   isParsing.value = true;
-  // Ask the model first; use the local chrono parser if it fails.
-  const parsed =
-    (await countdownParser.parseWithAI(quickText.value)) ??
-    countdownParser.parse(quickText.value);
-  isParsing.value = false;
+  parseSource.value = null;
+  const { events, source } = await countdownParser.parse(quickText.value);
 
-  if (!parsed) {
+  if (id !== parseId) return;
+
+  isParsing.value = false;
+  foundEvents.value = [];
+
+  const first = events[0];
+
+  if (!first) {
     toast.add({
       title: "Couldn't read that",
       description: "Try including a date, or fill in the fields below.",
@@ -103,11 +120,27 @@ const fillFromText = async () => {
     return;
   }
 
-  if (parsed.title) form.title = parsed.title.slice(0, TITLE_MAX_LENGTH);
-  form.targetDate = parsed.targetDate;
+  parseSource.value = source;
+
+  // Editing changes one countdown, so extra events are ignored there.
+  if (events.length > 1 && !editingId.value) {
+    foundEvents.value = events.map((event, index) => ({
+      ...event,
+      title: event.title || "Untitled event",
+      selected: index < slotsLeft.value,
+    }));
+    return;
+  }
+
+  if (first.title) form.title = first.title.slice(0, TITLE_MAX_LENGTH);
+  form.targetDate = first.targetDate;
 };
 
 const resetForm = () => {
+  parseId++;
+  isParsing.value = false;
+  parseSource.value = null;
+  foundEvents.value = [];
   quickText.value = "";
   form.title = "";
   form.targetDate = "";
@@ -431,6 +464,61 @@ const saveCountdown = async () => {
   }
 };
 
+// One at a time, so the server's item limit check sees each new countdown.
+// Saved events leave the list, so a retry can't add them twice.
+const saveFoundEvents = async () => {
+  if (isSaving.value) return;
+
+  isSaving.value = true;
+
+  try {
+    for (const event of selectedEvents.value) {
+      const created = await $fetch<Countdown>("/api/countdown", {
+        method: "POST",
+        body: {
+          title: event.title,
+          targetDate: dayjs(event.targetDate).toISOString(),
+        },
+      });
+
+      countdowns.value.push(created);
+      foundEvents.value = foundEvents.value.filter((item) => item !== event);
+    }
+
+    closeModal();
+  } catch (cause) {
+    toast.add({
+      title: "Couldn't add every countdown",
+      description: "The ones still listed weren't added. Please try again.",
+      color: "error",
+    });
+    console.error("Failed to save countdowns:", cause);
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+const submitForm = () =>
+  foundEvents.value.length > 0 ? saveFoundEvents() : saveCountdown();
+
+const canSubmit = computed(() => {
+  if (isSaving.value) return false;
+
+  if (foundEvents.value.length > 0) {
+    const count = selectedEvents.value.length;
+    return count > 0 && count <= slotsLeft.value;
+  }
+
+  return !!form.title.trim() && !!form.targetDate;
+});
+
+const submitLabel = computed(() => {
+  if (editingId.value) return "Save changes";
+  if (foundEvents.value.length === 0) return "Add countdown";
+
+  return `Add ${pluralize(selectedEvents.value.length, "countdown")}`;
+});
+
 const deleteEditing = () => {
   const id = editingId.value;
 
@@ -493,9 +581,10 @@ const deleteCountdown = async (id: string) => {
         </template>
 
         <template #body>
-          <form class="space-y-5" @submit.prevent="saveCountdown">
+          <form class="space-y-5" @submit.prevent="canSubmit && submitForm()">
             <!-- Live preview -->
             <div
+              v-if="foundEvents.length === 0"
               class="bg-elevated/50 ring-default flex items-center gap-4 rounded-lg p-4 ring"
             >
               <div class="min-w-0 flex-1">
@@ -524,8 +613,23 @@ const deleteCountdown = async (id: string) => {
                  example sits in the help text so it stays visible while typing. -->
             <UFormField label="Describe it" hint="Optional">
               <template #help>
-                For example, “Spring begins March 20, 2027 at 1:25 PM PDT”.
-                Fills in the title and date below.
+                <span v-if="parseSource" class="flex items-center gap-1.5">
+                  <UIcon
+                    :name="
+                      parseSource === 'ai'
+                        ? 'i-lucide-sparkles'
+                        : 'i-lucide-text-search'
+                    "
+                    class="size-3 shrink-0"
+                  />
+                  {{
+                    parseSource === "ai" ? "Read with AI" : "Read without AI"
+                  }}
+                </span>
+                <template v-else>
+                  For example, “Spring begins March 20, 2027 at 1:25 PM PDT”, or
+                  paste an itinerary. Uses AI when available.
+                </template>
               </template>
 
               <div class="flex gap-2">
@@ -548,65 +652,103 @@ const deleteCountdown = async (id: string) => {
               </div>
             </UFormField>
 
-            <UFormField
-              label="Title"
-              :hint="
-                form.title.length > 0
-                  ? `${form.title.length}/${TITLE_MAX_LENGTH}`
-                  : undefined
-              "
-            >
-              <UInput
-                v-model="form.title"
-                placeholder="Anniversary"
-                :maxlength="TITLE_MAX_LENGTH"
-                class="w-full"
-                :autofocus="!!editingId"
-              />
-            </UFormField>
-
-            <UFormField label="Date and time">
-              <UInput
-                v-model="form.targetDate"
-                type="datetime-local"
-                class="w-full"
-              />
-
-              <div class="mt-2 flex flex-wrap gap-1.5">
+            <div v-if="foundEvents.length > 0" class="space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-sm font-medium">
+                  Found {{ foundEvents.length }} events
+                </p>
                 <UButton
-                  v-for="preset in DATE_PRESETS"
-                  :key="preset.label"
-                  :label="preset.label"
+                  label="Enter one by hand"
                   color="neutral"
-                  variant="soft"
+                  variant="link"
                   size="xs"
-                  @click="applyPreset(preset)"
+                  :disabled="isSaving"
+                  @click="foundEvents = []"
                 />
               </div>
-            </UFormField>
 
-            <div class="ring-default space-y-4 rounded-lg p-4 ring">
-              <USwitch v-model="form.recurring" label="Repeats" />
-
-              <div
-                v-if="form.recurring"
-                class="grid grid-cols-[auto_96px_minmax(0,1fr)] items-center gap-3"
-              >
-                <span class="text-muted text-sm">Every</span>
-
-                <UInputNumber
-                  v-model="form.recurrenceValue"
-                  :min="limits.countdown.recurrenceMin"
-                  :max="limits.countdown.recurrenceMax"
+              <div class="ring-default space-y-3 rounded-lg p-4 ring">
+                <UCheckbox
+                  v-for="(event, index) in foundEvents"
+                  :key="index"
+                  v-model="event.selected"
+                  :label="event.title"
+                  :description="
+                    dayjs(event.targetDate).format('ddd, MMM D, YYYY · h:mm A')
+                  "
+                  :disabled="isSaving"
                 />
+              </div>
 
-                <USelect
-                  v-model="form.recurrenceUnit"
-                  :items="RECURRENCE_UNITS"
+              <p
+                v-if="selectedEvents.length > slotsLeft"
+                class="text-muted text-xs"
+              >
+                You have room for {{ slotsLeft }} more.
+              </p>
+            </div>
+
+            <template v-else>
+              <UFormField
+                label="Title"
+                :hint="
+                  form.title.length > 0
+                    ? `${form.title.length}/${TITLE_MAX_LENGTH}`
+                    : undefined
+                "
+              >
+                <UInput
+                  v-model="form.title"
+                  placeholder="Anniversary"
+                  :maxlength="TITLE_MAX_LENGTH"
+                  class="w-full"
+                  :autofocus="!!editingId"
+                />
+              </UFormField>
+
+              <UFormField label="Date and time">
+                <UInput
+                  v-model="form.targetDate"
+                  type="datetime-local"
                   class="w-full"
                 />
+
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  <UButton
+                    v-for="preset in DATE_PRESETS"
+                    :key="preset.label"
+                    :label="preset.label"
+                    color="neutral"
+                    variant="soft"
+                    size="xs"
+                    @click="applyPreset(preset)"
+                  />
+                </div>
+              </UFormField>
+
+              <div class="ring-default space-y-4 rounded-lg p-4 ring">
+                <USwitch v-model="form.recurring" label="Repeats" />
+
+                <div
+                  v-if="form.recurring"
+                  class="grid grid-cols-[auto_96px_minmax(0,1fr)] items-center gap-3"
+                >
+                  <span class="text-muted text-sm">Every</span>
+
+                  <UInputNumber
+                    v-model="form.recurrenceValue"
+                    :min="limits.countdown.recurrenceMin"
+                    :max="limits.countdown.recurrenceMax"
+                  />
+
+                  <USelect
+                    v-model="form.recurrenceUnit"
+                    :items="RECURRENCE_UNITS"
+                    class="w-full"
+                  />
+                </div>
               </div>
-            </div>
+            </template>
 
             <!-- Lets Enter submit from any field -->
             <button type="submit" class="hidden" />
@@ -632,13 +774,13 @@ const deleteCountdown = async (id: string) => {
             />
 
             <UButton
-              :label="editingId ? 'Save changes' : 'Add countdown'"
+              :label="submitLabel"
               icon="i-lucide-check"
               color="neutral"
               variant="solid"
               :loading="isSaving"
-              :disabled="isSaving || !form.title.trim() || !form.targetDate"
-              @click="saveCountdown"
+              :disabled="!canSubmit"
+              @click="submitForm"
             />
           </div>
         </template>

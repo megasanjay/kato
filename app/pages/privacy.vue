@@ -6,10 +6,10 @@ useSeoMeta({
   description: "What Kato collects, why, and how to delete it.",
 });
 
-const lastUpdated = "December 17, 2026";
+const lastUpdated = "December 29, 2026";
 
 const intro =
-  "Kato is built to collect as little about you as possible. We don't ask for your email address, show ads, or sell or share your data. This page explains what we do keep and why.";
+  "Kato is built to collect as little about you as possible. We don't ask for your email address, show ads, or sell your data. This page explains what we keep, why, and the few cases where another service is involved.";
 
 const sections: LegalSection[] = [
   {
@@ -25,7 +25,8 @@ const sections: LegalSection[] = [
     title: "2. What you add to Kato",
     body: [
       "We store the content you create so we can show it back to you: todos, notes, habits and the days you complete them, countdowns, and the RSS feeds you subscribe to. We also save a few settings, such as the tab you last had open, your countdown style and whether wallpaper motion is on.",
-      "This content is only used to run Kato for you. We don't analyze it, use it for advertising, or share it with anyone.",
+      "This content is only used to run Kato for you. We don't analyze it, use it for advertising, or share it with anyone, except for the countdown descriptions explained below.",
+      "When you describe a countdown, the text you enter and your time zone are sent to OpenRouter, which passes them to an AI model to find the title and date. We don't send your name or username with them. Leave out anything you don't want to share, or fill in the fields yourself.",
     ],
   },
   {
