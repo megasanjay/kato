@@ -2,8 +2,15 @@
 // resets instead.
 import { z } from "zod";
 
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS_PER_USERNAME = 10;
+// Higher, because people in one household or office can share an IP address.
+const MAX_ATTEMPTS_PER_IP = 30;
+const LOCKED_MESSAGE = "Too many login attempts. Try again in a few minutes.";
+
 const loginSchema = z.object({
-  username: z.string(),
+  // Usernames become rate limit keys, so cap how much memory one can take.
+  username: z.string().max(256),
   password: z.string().min(8).max(256),
 });
 
@@ -23,6 +30,25 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const ipKey = `login:ip:${getClientIp(event)}`;
+  const usernameKey = `login:username:${body.data.username}`;
+
+  // Counted before the password check so parallel requests can't all get in
+  // under the limit. Unknown usernames count too, so a lockout doesn't reveal
+  // which accounts exist.
+  enforceRateLimit(
+    ipKey,
+    MAX_ATTEMPTS_PER_IP,
+    ATTEMPT_WINDOW_MS,
+    LOCKED_MESSAGE,
+  );
+  enforceRateLimit(
+    usernameKey,
+    MAX_ATTEMPTS_PER_USERNAME,
+    ATTEMPT_WINDOW_MS,
+    LOCKED_MESSAGE,
+  );
+
   const user = await prisma.user.findUnique({
     where: {
       username: body.data.username,
@@ -35,6 +61,11 @@ export default defineEventHandler(async (event) => {
       statusMessage: "Invalid username or password",
     });
   }
+
+  clearRateLimit(usernameKey);
+  // Only this attempt is taken back. Clearing the count would let an attacker
+  // reset it by logging in to an account of their own.
+  refundRateLimit(ipKey);
 
   const userData = {
     id: user.id,
