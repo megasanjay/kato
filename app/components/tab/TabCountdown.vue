@@ -62,6 +62,8 @@ const countdowns = ref<Countdown[]>(data.value ?? []);
 // Null until mounted, so remaining times always come from the user's clock.
 const now = useNow();
 
+useCountdownChime(countdowns, now);
+
 const isFull = computed(() => countdowns.value.length >= ITEM_LIMIT);
 
 // ---- Add / edit modal ----

@@ -38,9 +38,13 @@ const { now, shownNow, catchingUp } = useCatchUpNow((lastShown) => {
   return Math.max(lastShown, startedAt);
 });
 
-const progress = computed(() =>
-  getCountdownProgress(interval.value, shownNow.value, workHours.value),
-);
+const progress = computed(() => ({
+  ...getCountdownProgress(interval.value, shownNow.value, workHours.value),
+  // The time left changes width as it counts, which would shake the whole line
+  // during a catch-up, so it goes straight to the real value.
+  detail: getCountdownProgress(interval.value, now.value, workHours.value)
+    .detail,
+}));
 </script>
 
 <template>

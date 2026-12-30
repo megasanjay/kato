@@ -108,6 +108,10 @@ onBeforeUnmount(() => {
       >
     </div>
 
+    <DevOnly>
+      <DevButtons />
+    </DevOnly>
+
     <!-- Phones get a reduced, swipeable layout built from the same tabs. -->
     <MainMobileHome v-if="isMobile" />
 

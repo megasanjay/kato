@@ -80,7 +80,9 @@ const dotState = (index: number) => {
           {
             'bg-fg/10': dotState(index - 1) === 'empty',
             'bg-fg/50': dotState(index - 1) === 'filled',
-            'bg-fg/90 countdown-pulse': dotState(index - 1) === 'current',
+            'bg-fg/90': dotState(index - 1) === 'current',
+            // Each new dot would restart the pulse, which flickers mid-run.
+            'countdown-pulse': dotState(index - 1) === 'current' && !catchingUp,
           },
         ]"
       />
@@ -90,13 +92,14 @@ const dotState = (index: number) => {
 
 <style scoped>
 @keyframes countdown-pulse {
+  /* Starts fully opaque, so the pulse resumes without a jump. */
   0%,
   100% {
-    opacity: 0.4;
+    opacity: 1;
   }
 
   50% {
-    opacity: 1;
+    opacity: 0.4;
   }
 }
 
