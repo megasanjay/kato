@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// Live clock component that refreshes the displayed time once per second.
 withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 
-const dayjs = useDayjs();
+// The digits repeat every 12 hours, so a longer absence never needs more than
+// one lap to catch up.
+const LAP_MS = 12 * 60 * 60 * 1000;
 
-const now = ref(dayjs());
+const { now, shownNow } = useCatchUpNow(
+  (lastShown, current) => current - ((current - lastShown) % LAP_MS),
+);
 
-const formattedTime = computed(() => {
-  return now.value.format("h:mm");
-});
+const formattedTime = computed(() => shownNow.value.format("h:mm"));
 const weekday = computed(() => now.value.format("dddd"));
 const formattedDate = computed(() => now.value.format("MMMM D"));
 
@@ -20,21 +21,6 @@ const greeting = computed(() => {
   const name = user.value?.firstName || user.value?.username;
 
   return name ? `Good ${timeOfDay}, ${name}` : `Good ${timeOfDay}`;
-});
-
-let intervalId: ReturnType<typeof setInterval> | undefined;
-
-onMounted(() => {
-  intervalId = setInterval(() => {
-    now.value = dayjs();
-  }, 1000);
-});
-
-onBeforeUnmount(() => {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = undefined;
-  }
 });
 </script>
 

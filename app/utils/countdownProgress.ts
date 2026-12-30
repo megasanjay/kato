@@ -6,6 +6,8 @@ import type { Dayjs, OpUnitType } from "dayjs";
 export type CountdownProgress = {
   /** Short name of the period, e.g. "Today" or "November". */
   title: string;
+  /** When the period began, in ms. */
+  startedAt: number;
   /** 0-1 share of the period that has elapsed. */
   fraction: number;
   /** One dot per unit in the period (minutes of an hour, days of a month...). */
@@ -47,6 +49,7 @@ const span = (
 
   return {
     title,
+    startedAt: start.valueOf(),
     fraction: total > 0 ? elapsed / total : 0,
     dotCount,
     filled,

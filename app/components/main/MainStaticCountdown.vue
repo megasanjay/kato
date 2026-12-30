@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import { useMounted } from "@vueuse/core";
+
 withDefaults(defineProps<{ align?: "start" | "end" }>(), { align: "end" });
 
-const now = useNow();
+// The server's clock and timezone differ from the user's, so nothing renders
+// until mounted.
+const mounted = useMounted();
 
 const { data, error } = await useFetch("/api/static-countdown", {
   key: "static-countdown",
@@ -22,20 +26,31 @@ const workHours = computed(() =>
   normalizeWorkHours(data.value?.workStartHour, data.value?.workEndHour),
 );
 
+const { now, shownNow, catchingUp } = useCatchUpNow((lastShown) => {
+  // If a new period began while away, fill up from its start rather than
+  // replaying every period in between.
+  const { startedAt } = getCountdownProgress(
+    interval.value,
+    now.value,
+    workHours.value,
+  );
+
+  return Math.max(lastShown, startedAt);
+});
+
 const progress = computed(() =>
-  now.value
-    ? getCountdownProgress(interval.value, now.value, workHours.value)
-    : null,
+  getCountdownProgress(interval.value, shownNow.value, workHours.value),
 );
 </script>
 
 <template>
   <div class="w-full max-w-sm">
     <CountdownDisplay
-      v-if="progress"
+      v-if="mounted"
       :progress="progress"
       :display-style="displayStyle"
       :align="align"
+      :catching-up="catchingUp"
     />
   </div>
 </template>

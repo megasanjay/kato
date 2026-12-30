@@ -5,8 +5,10 @@ const props = withDefaults(
     displayStyle: StaticCountdownStyle;
     size?: "sm" | "lg";
     align?: "start" | "end";
+    /** Set while progress changes every frame, so the bar keeps up with it. */
+    catchingUp?: boolean;
   }>(),
-  { size: "sm", align: "end" },
+  { size: "sm", align: "end", catchingUp: false },
 );
 
 const percentage = computed(() => (props.progress.fraction * 100).toFixed(1));
@@ -48,7 +50,8 @@ const dotState = (index: number) => {
       :aria-label="progress.title"
     >
       <div
-        class="bg-fg/70 h-full rounded-full transition-[width] duration-1000 ease-linear"
+        class="bg-fg/70 h-full rounded-full"
+        :class="{ 'transition-[width] duration-1000 ease-linear': !catchingUp }"
         :style="{ width: `${progress.fraction * 100}%` }"
       />
     </div>
