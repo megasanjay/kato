@@ -16,6 +16,7 @@ interface RssFeedItem {
 const toast = useToast();
 const { loggedIn } = useUserSession();
 const dayjs = useDayjs();
+const isMobile = useIsMobile();
 const { data, error, refresh } =
   await useFetch<RssFeedResponse<RssFeedItem>>("/api/rss");
 
@@ -116,7 +117,8 @@ const formatDate = (raw: string) => {
           >{{ unreadItems.length }} unread</span
         >
 
-        <UTooltip v-if="unreadItems.length > 0" text="Open unread">
+        <!-- Opening many tabs at once misbehaves in an installed PWA on phones. -->
+        <UTooltip v-if="!isMobile && unreadItems.length > 0" text="Open unread">
           <button
             type="button"
             class="text-fg/50 hover:text-fg/80 flex cursor-pointer transition-colors"
