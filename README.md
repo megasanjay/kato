@@ -37,7 +37,7 @@ Kato is a website, not an extension, so it works in Chrome, Firefox, Safari, Edg
 
 - **No email address needed.** Sign up with just a username and password.
 - **No ads, no tracking cookies**, and your data is never sold or shared.
-- **Two-factor sign-in** with an authenticator app keeps your account safe and lets you reset a forgotten password.
+- **Two-factor authentication** with an authenticator app protects password changes and lets you reset a forgotten password. It isn't needed to log in.
 - **You're in control.** Clear everything Kato saved on a device with one button, or delete your account and all of its data at any time.
 
 Read the full [Privacy Policy](https://kato.day/privacy).

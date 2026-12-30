@@ -178,7 +178,8 @@ const twoFactorState = (item: AdminUser): TwoFactorState => {
       label: "2FA on",
       color: "success",
       icon: "i-lucide-shield-check",
-      description: "Sign-in requires a code from an authenticator app.",
+      description:
+        "Password changes and resets require a code from an authenticator app. Logging in doesn't.",
     };
   }
 

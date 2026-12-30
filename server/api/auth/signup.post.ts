@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS_PER_IP = 20;
+const CREATED_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Leaves room for a household or office that shares one IP address.
+const MAX_CREATED_PER_IP = 10;
+
 const signupSchema = z.object({
   username: z
     .string()
@@ -42,10 +48,29 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Hash before taking the lock so the slow Argon2 step doesn't hold it.
-  const hashedPassword = await hashUserPassword(password);
+  const ip = getClientIp(event);
+  const createdKey = `signup:created:${ip}`;
+
+  // Counts failures too, which caps Argon2 work and username probing.
+  enforceRateLimit(
+    `signup:attempt:${ip}`,
+    MAX_ATTEMPTS_PER_IP,
+    ATTEMPT_WINDOW_MS,
+    "Too many signup attempts. Try again in a few minutes.",
+  );
+  // Counted before the account exists so parallel requests can't all get in
+  // under the limit, then refunded below if the signup fails.
+  enforceRateLimit(
+    createdKey,
+    MAX_CREATED_PER_IP,
+    CREATED_WINDOW_MS,
+    "Too many accounts created from your network. Try again later.",
+  );
 
   try {
+    // Hash before taking the lock so the slow Argon2 step doesn't hold it.
+    const hashedPassword = await hashUserPassword(password);
+
     await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(lower(${username})))`;
 
@@ -72,6 +97,8 @@ export default defineEventHandler(async (event) => {
       });
     });
   } catch (error) {
+    refundRateLimit(createdKey);
+
     // Concurrent signup with the same username hit the unique constraint.
     if ((error as { code?: string }).code === "P2002") {
       throw createError({
