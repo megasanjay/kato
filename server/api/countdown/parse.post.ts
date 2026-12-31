@@ -13,6 +13,15 @@ const isTimeZone = (value: string) => {
   }
 };
 
+// Date.parse alone isn't enough: it turns "2027-02-29" into March 1.
+const isRealDate = (date: string) => {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  );
+};
+
 const eventSchema = z.object({
   title: z.string().trim(),
   date: z
@@ -175,29 +184,36 @@ export default defineEventHandler(async (event) => {
   // Only 20xx, so a flight or order number doesn't count as a year.
   const hasYear = /\b20\d{2}\b/.test(body.text);
 
+  // Null when the date doesn't exist, e.g. February 30.
   const rollForward = (date: string) => {
-    let rolled = date;
+    if (isRealDate(date) && (hasYear || date >= today)) return date;
+    if (hasYear) return null;
 
-    for (let i = 0; !hasYear && i < 2 && rolled < today; i++) {
-      rolled = `${Number(rolled.slice(0, 4)) + 1}${rolled.slice(4)}`;
+    const thisYear = Number(today.slice(0, 4));
+
+    // February 29 can be up to 8 years away (2096 to 2104).
+    for (let year = thisYear; year <= thisYear + 8; year++) {
+      const rolled = `${year}${date.slice(4)}`;
+      if (rolled >= today && isRealDate(rolled)) return rolled;
     }
 
-    return rolled;
+    return null;
   };
 
   const events = parsed.data.events
-    .flatMap(({ title, date, time, timeZone }) =>
-      date
-        ? [
-            {
-              title: title.slice(0, limits.text.titleMaxLength),
-              date: rollForward(date),
-              time,
-              timeZone: timeZone && isTimeZone(timeZone) ? timeZone : null,
-            },
-          ]
-        : [],
-    )
+    .flatMap(({ title, date, time, timeZone }) => {
+      const rolled = date && rollForward(date);
+      if (!rolled) return [];
+
+      return [
+        {
+          title: title.slice(0, limits.text.titleMaxLength),
+          date: rolled,
+          time,
+          timeZone: timeZone && isTimeZone(timeZone) ? timeZone : null,
+        },
+      ];
+    })
     .sort((left, right) =>
       `${left.date} ${left.time ?? ""}`.localeCompare(
         `${right.date} ${right.time ?? ""}`,

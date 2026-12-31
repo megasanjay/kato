@@ -233,6 +233,8 @@ model RssFeedItem {
   updatedAt DateTime @updatedAt
 
   reads RssFeedItemRead[]
+
+  @@index([feedId, pubDate])
 }
 
 // Items are shared by every subscriber, so read state is kept per user. Rows

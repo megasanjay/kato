@@ -576,8 +576,8 @@ export const refreshStaleFeeds = async (
 };
 
 /**
- * Refreshes every subscribed feed not fetched in `refreshMinutes`, plus
- * bypass-cache feeds (set by admins) on a much shorter interval.
+ * Refreshes every subscribed feed not fetched in `refreshMinutes`, or in
+ * `bypassMinutes` for bypass-cache feeds (set by admins).
  */
 export const refreshDueFeeds = async (
   db: PrismaClient,
@@ -605,7 +605,11 @@ export const refreshDueFeeds = async (
       select: { id: true, url: true },
     }),
     db.rssFeed.findMany({
-      where: { bypassCache: true, OR: notFetchedSince(bypassBefore) },
+      where: {
+        bypassCache: true,
+        userRssFeeds: { some: {} },
+        OR: notFetchedSince(bypassBefore),
+      },
       select: { id: true, url: true },
     }),
   ]);

@@ -24,52 +24,32 @@ export default defineEventHandler(async (event) => {
         .map((feed) => feed.lastFetchedAt!)
         .sort((a, b) => a.getTime() - b.getTime())[0] ?? null);
 
-  const userFeeds = await prisma.userRssFeed.findMany({
-    where: { userId: user.id, ...(onlyFeedId && { feedId: onlyFeedId }) },
-    include: {
-      feed: {
-        include: {
-          rssFeedItems: {
-            orderBy: { pubDate: "desc" },
-            take: limits.rss.itemsShown,
-            select: {
-              id: true,
-              title: true,
-              link: true,
-              pubDate: true,
-              description: true,
-            },
-          },
-        },
-      },
+  const items = await prisma.rssFeedItem.findMany({
+    where: {
+      feed: { userRssFeeds: { some: { userId: user.id } } },
+      ...(onlyFeedId && { feedId: onlyFeedId }),
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ pubDate: "desc" }, { createdAt: "desc" }],
+    take: limits.rss.itemsShown,
+    select: {
+      id: true,
+      title: true,
+      link: true,
+      pubDate: true,
+      description: true,
+      feed: { select: { id: true, url: true, title: true } },
+      reads: { where: { userId: user.id }, select: { itemId: true } },
+    },
   });
-
-  const items = userFeeds
-    .flatMap((uf) =>
-      uf.feed.rssFeedItems.map((item) => ({
-        id: item.id,
-        title: item.title,
-        link: item.link,
-        pubDate: item.pubDate,
-        description: item.description,
-        feedId: uf.feed.id,
-        feedUrl: uf.feed.url,
-        feedTitle: uf.feed.title,
-      })),
-    )
-    .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
-    .slice(0, limits.rss.itemsShown);
-
-  const reads = await prisma.rssFeedItemRead.findMany({
-    where: { userId: user.id, itemId: { in: items.map((item) => item.id) } },
-    select: { itemId: true },
-  });
-  const readIds = new Set(reads.map((r) => r.itemId));
 
   return {
-    items: items.map((item) => ({ ...item, read: readIds.has(item.id) })),
+    items: items.map(({ feed, reads, ...item }) => ({
+      ...item,
+      feedId: feed.id,
+      feedUrl: feed.url,
+      feedTitle: feed.title,
+      read: reads.length > 0,
+    })),
     feedCount: feeds.length,
     lastFetchedAt,
   };
