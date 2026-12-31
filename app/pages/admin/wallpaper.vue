@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: ["auth"],
+  middleware: ["auth", "admin"],
   layout: "admin",
 });
 
@@ -30,13 +30,6 @@ type WallpaperFilter = "all" | "upcoming" | "past";
 
 const dayjs = useDayjs();
 const toast = useToast();
-const { user } = useUserSession();
-
-watchEffect(() => {
-  if (import.meta.client && user.value && !user.value.admin) {
-    navigateTo("/");
-  }
-});
 
 const {
   data: wallpapers,

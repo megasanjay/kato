@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
 
   const account = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { sessionVersion: true },
+    select: { sessionVersion: true, admin: true },
   });
 
   if (!account || account.sessionVersion !== session.secure?.sessionVersion) {
@@ -39,7 +39,9 @@ export default defineEventHandler(async (event) => {
 
   activeSession.createdAt = Date.now();
   await setUserSession(event, {
-    user: session.user,
+    // The cookie's copy dates from login, so a changed role would not apply until
+    // the session ended.
+    user: { ...session.user, admin: account.admin },
     userSessionField: session.userSessionField ?? "",
   });
 });

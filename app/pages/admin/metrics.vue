@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: ["auth"],
+  middleware: ["auth", "admin"],
   layout: "admin",
 });
 
@@ -45,13 +45,6 @@ type MetricsResponse = {
 
 const dayjs = useDayjs();
 const toast = useToast();
-const { user } = useUserSession();
-
-watchEffect(() => {
-  if (import.meta.client && user.value && !user.value.admin) {
-    navigateTo("/");
-  }
-});
 
 const {
   data: metrics,

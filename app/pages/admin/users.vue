@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: ["auth"],
+  middleware: ["auth", "admin"],
   layout: "admin",
 });
 
@@ -44,13 +44,6 @@ type UserFilter = "all" | "2fa" | "no2fa" | "nearLimit";
 
 const dayjs = useDayjs();
 const toast = useToast();
-const { user } = useUserSession();
-
-watchEffect(() => {
-  if (import.meta.client && user.value && !user.value.admin) {
-    navigateTo("/");
-  }
-});
 
 const {
   data: users,
