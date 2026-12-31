@@ -74,5 +74,10 @@ ENV NODE_ENV=production \
 
 EXPOSE 3000
 
+# Drop root with the unprivileged user the node image ships. /app stays owned by
+# root on purpose, so a compromised server can't rewrite its own code. Anything
+# that needs to write at runtime must get its own directory owned by `node`.
+USER node
+
 # Run startup script that (optionally) syncs the schema before starting the app
 CMD ["/app/scripts/start.sh"]

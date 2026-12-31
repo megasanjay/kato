@@ -1,0 +1,48 @@
+# Fails when a dependency has a known high or critical advisory. The schedule
+# catches advisories published after a dependency was merged.
+name: Dependency audit
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 7 * * 1" # Mondays at 07:00 UTC
+
+  push:
+    branches: [main]
+    paths: &dependency-files
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/dependencyAudit.yml
+
+  pull_request:
+    paths: *dependency-files
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        run: corepack enable && corepack prepare pnpm@12 --activate
+
+      # Reads only the lockfile, so nothing is installed and no install scripts
+      # run. Don't add --prod: Nuxt, Vue and Prisma are devDependencies here but
+      # still end up in the production build.
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high

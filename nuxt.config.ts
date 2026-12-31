@@ -11,6 +11,20 @@ export default defineNuxtConfig({
       "*/15 * * * *": ["rss:refresh"],
     },
   },
+  // Production only, because Nuxt DevTools shows the app in a frame. The
+  // Content-Security-Policy is set in server/plugins/csp.ts.
+  $production: {
+    routeRules: {
+      "/**": {
+        headers: {
+          "Strict-Transport-Security": "max-age=31536000",
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "DENY",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+        },
+      },
+    },
+  },
   modules: ["@nuxt/ui", "nuxt-auth-utils", "dayjs-nuxt"],
   // @nuxt/fonts is registered by @nuxt/ui, which only loads 400-700.
   // 300 is needed for the `font-light` text under the clock.
