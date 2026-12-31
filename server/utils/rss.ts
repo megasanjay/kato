@@ -281,10 +281,14 @@ const decodeEntities = (text: string): string =>
     return NAMED_ENTITIES[entity] ?? match;
   });
 
+// Matches comments, then tags, where a quoted attribute value may contain ">".
+// The last branch catches tags with unbalanced quotes.
+const HTML_TAG =
+  /<!--[\s\S]*?-->|<(?=[a-z/!?])(?:"[^"]*"|'[^']*'|[^'"<>])*>|<(?=[a-z/!?])[^<>]*>/gi;
+
+// The result is plain text, not safe HTML: decoding can bring back "<" and ">".
 const stripHtml = (html: string): string =>
-  decodeEntities(html.replace(/<[^>]*>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+  decodeEntities(html.replace(HTML_TAG, " ")).replace(/\s+/g, " ").trim();
 
 // Dates are cut off at now. Some feeds date posts in the future (BBC trailers
 // use the air date), which would pin them to the top of the list until then.
@@ -435,9 +439,12 @@ export const fetchFeed = async (
           ),
           link: sanitizeLink(extractLink(item)),
           pubDate: parseDate(item.isoDate ?? item.pubDate),
-          description: stripHtml(
-            String(item.contentSnippet ?? item.content ?? summary ?? ""),
-          ).slice(0, limits.itemDescriptionMaxLength),
+          // Not contentSnippet: rss-parser strips its tags with a regex that
+          // breaks on ">" inside attributes.
+          description: stripHtml(String(item.content ?? summary ?? "")).slice(
+            0,
+            limits.itemDescriptionMaxLength,
+          ),
         };
       }),
   };
