@@ -55,7 +55,13 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  if (!user || !(await verifyUserPassword(user.password, body.data.password))) {
+  // Runs for unknown usernames too, so they take as long to reject.
+  const passwordMatches = await verifyUserPassword(
+    user?.password,
+    body.data.password,
+  );
+
+  if (!user || !passwordMatches) {
     throw createError({
       statusCode: 401,
       statusMessage: "Invalid username or password",

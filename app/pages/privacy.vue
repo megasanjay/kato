@@ -6,7 +6,7 @@ useSeoMeta({
   description: "What Kato collects, why, and how to delete it.",
 });
 
-const lastUpdated = "December 29, 2026";
+const lastUpdated = "December 30, 2026";
 
 const intro =
   "Kato is built to collect as little about you as possible. We don't ask for your email address, show ads, or sell your data. This page explains what we keep, why, and the few cases where another service is involved.";
@@ -85,6 +85,7 @@ const sections: LegalSection[] = [
     title: "8. Security",
     body: [
       "Passwords are hashed with Argon2id, sessions are encrypted, and you can protect your account with two-factor authentication. No system is perfectly secure, but we work to keep your data safe.",
+      "When you choose a password, Kato's server checks it against Have I Been Pwned's list of passwords leaked in data breaches. We only send the first 5 characters of a scrambled version (a SHA-1 hash) of the password, never the password itself, your username or your IP address.",
     ],
   },
   {

@@ -45,6 +45,9 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // Checked before the code, which only works once.
+  await rejectBreachedPassword(body.data.newPassword);
+
   await verifyUserOtp(user, body.data.code);
 
   const { sessionVersion } = await prisma.user.update({

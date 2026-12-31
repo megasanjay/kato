@@ -58,6 +58,9 @@ export default defineEventHandler(async (event) => {
     ATTEMPT_WINDOW_MS,
     "Too many signup attempts. Try again in a few minutes.",
   );
+
+  await rejectBreachedPassword(password);
+
   // Counted before the account exists so parallel requests can't all get in
   // under the limit, then refunded below if the signup fails.
   enforceRateLimit(
