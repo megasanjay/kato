@@ -75,9 +75,13 @@ export default defineEventHandler(async (event) => {
     admin: user.admin,
   };
 
+  // Start from a new session ID, so nothing from the anonymous session carries
+  // over into the signed-in one.
+  await clearUserSession(event);
   await setUserSession(event, {
     loggedInAt: new Date(),
     user: userData,
+    secure: { sessionVersion: user.sessionVersion },
     userSessionField: "",
   });
 

@@ -38,7 +38,11 @@ export default defineEventHandler(async (event) => {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { password: await hashUserPassword(body.data.newPassword) },
+    data: {
+      password: await hashUserPassword(body.data.newPassword),
+      // Signs out every device.
+      sessionVersion: { increment: 1 },
+    },
   });
 
   return { message: "Password updated" };

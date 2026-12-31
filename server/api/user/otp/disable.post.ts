@@ -8,7 +8,7 @@ const disableSchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
-  const { user: sessionUser } = await requireUserSession(event);
+  const session = await requireUserSession(event);
 
   const body = await readValidatedBody(event, (b) =>
     disableSchema.safeParse(b),
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: sessionUser.id },
+    where: { id: session.user.id },
   });
 
   if (!user) {
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
 
   await verifyUserOtp(user, body.data.code);
 
-  await prisma.user.update({
+  const { sessionVersion } = await prisma.user.update({
     where: { id: user.id },
     data: {
       totpEnabled: false,
@@ -47,7 +47,16 @@ export default defineEventHandler(async (event) => {
       totpLastUsedStep: null,
       totpFailedAttempts: 0,
       totpLockedUntil: null,
+      sessionVersion: { increment: 1 },
     },
+    select: { sessionVersion: true },
+  });
+
+  // Keeps this device signed in; every other session is now out of date.
+  await setUserSession(event, {
+    user: session.user,
+    userSessionField: session.userSessionField ?? "",
+    secure: { sessionVersion },
   });
 
   return { message: "Two-factor authentication disabled" };

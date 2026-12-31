@@ -182,6 +182,7 @@ async function confirmDisable() {
 
       toast.add({
         title: "Two-factor authentication disabled",
+        description: "Your other devices have been signed out.",
         icon: "material-symbols:check-circle-outline",
       });
     })
@@ -245,6 +246,7 @@ async function changePassword() {
 
       toast.add({
         title: "Password changed",
+        description: "Your other devices have been signed out.",
         icon: "material-symbols:check-circle-outline",
       });
     })

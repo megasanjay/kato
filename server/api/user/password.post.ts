@@ -47,9 +47,20 @@ export default defineEventHandler(async (event) => {
 
   await verifyUserOtp(user, body.data.code);
 
-  await prisma.user.update({
+  const { sessionVersion } = await prisma.user.update({
     where: { id: user.id },
-    data: { password: await hashUserPassword(body.data.newPassword) },
+    data: {
+      password: await hashUserPassword(body.data.newPassword),
+      sessionVersion: { increment: 1 },
+    },
+    select: { sessionVersion: true },
+  });
+
+  // Keeps this device signed in; every other session is now out of date.
+  await setUserSession(event, {
+    user: session.user,
+    userSessionField: session.userSessionField ?? "",
+    secure: { sessionVersion },
   });
 
   return { message: "Password updated" };

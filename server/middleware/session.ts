@@ -1,4 +1,6 @@
-// Refresh authenticated sessions on app/API requests by rolling the session timestamp forward.
+// Sessions live entirely in the cookie, so this is the only place a revoked one
+// (password changed, 2FA turned off, account deleted) gets rejected. It runs
+// before every route, which means handlers can trust the session they read.
 export default defineEventHandler(async (event) => {
   const path = getRequestURL(event).pathname;
 
@@ -14,6 +16,16 @@ export default defineEventHandler(async (event) => {
   const session = await getUserSession(event);
 
   if (!session.user) {
+    return;
+  }
+
+  const account = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { sessionVersion: true },
+  });
+
+  if (!account || account.sessionVersion !== session.secure?.sessionVersion) {
+    await clearUserSession(event);
     return;
   }
 

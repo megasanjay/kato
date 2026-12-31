@@ -15,7 +15,8 @@ declare module "#auth-utils" {
   }
 
   interface SecureSessionData {
-    secureSessionField: string;
+    /** User.sessionVersion when this session was issued. */
+    sessionVersion: number;
   }
 }
 

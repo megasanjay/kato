@@ -93,6 +93,10 @@ model User {
   totpFailedAttempts Int       @default(0)
   totpLockedUntil    DateTime?
 
+  // Copied into the session cookie at login. Increasing it signs the user out
+  // everywhere, because server/middleware/session.ts rejects older versions.
+  sessionVersion Int @default(0)
+
   firstName String @default("")
   lastName  String @default("")
 
