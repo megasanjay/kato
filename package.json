@@ -55,7 +55,7 @@
     "nuxt-auth-utils": "0.6.4",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "prisma": "7.10.1",
+    "prisma": "8.0.1",
     "rimraf": "6.1.5",
     "tailwindcss": "4.3.5",
     "tailwindcss-debug-screens": "3.0.1",
