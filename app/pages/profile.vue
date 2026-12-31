@@ -93,22 +93,32 @@ const setupData = ref<{
   secret: string;
   otpAuthUri: string;
 } | null>(null);
+const setupPassword = ref("");
 const setupCode = ref("");
 
-async function startSetup() {
+function openSetup() {
+  setupPassword.value = "";
   setupCode.value = "";
   setupData.value = null;
   setupOpen.value = true;
+}
+
+async function startSetup() {
+  if (!setupPassword.value) {
+    return;
+  }
+
   setupLoading.value = true;
 
-  await $fetch("/api/user/otp/setup", { method: "POST" })
+  await $fetch("/api/user/otp/setup", {
+    method: "POST",
+    body: { password: setupPassword.value },
+  })
     .then((data) => {
+      setupPassword.value = "";
       setupData.value = data;
     })
-    .catch((error) => {
-      setupOpen.value = false;
-      showError("Couldn't start setup", error);
-    })
+    .catch((error) => showError("Couldn't start setup", error))
     .finally(() => {
       setupLoading.value = false;
     });
@@ -453,7 +463,7 @@ async function confirmDelete() {
                 label="Set up"
                 icon="material-symbols:qr-code-scanner"
                 class="shrink-0"
-                @click="startSetup"
+                @click="openSetup"
               />
             </div>
 
@@ -550,12 +560,31 @@ async function confirmDelete() {
     <UModal
       v-model:open="setupOpen"
       title="Set up two-factor authentication"
-      description="Scan the QR code with an authenticator app, then enter the code it shows."
+      :description="
+        setupData
+          ? 'Scan the QR code with an authenticator app, then enter the code it shows.'
+          : 'Enter your current password to continue.'
+      "
     >
       <template #body>
-        <div v-if="!setupData" class="flex h-64 items-center justify-center">
-          <UIcon name="svg-spinners:ring-resize" class="text-muted size-6" />
-        </div>
+        <form v-if="!setupData" class="space-y-5" @submit.prevent="startSetup">
+          <UFormField label="Password" name="password">
+            <UInput
+              v-model="setupPassword"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UButton
+            type="submit"
+            label="Continue"
+            class="flex w-full justify-center"
+            :loading="setupLoading"
+            :disabled="!setupPassword"
+          />
+        </form>
 
         <div v-else class="space-y-6">
           <div class="flex flex-col items-center gap-4">

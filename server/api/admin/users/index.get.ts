@@ -13,7 +13,6 @@ export default defineEventHandler(async (event) => {
       lastName: true,
       admin: true,
       totpEnabled: true,
-      totpPendingSecret: true,
       totpFailedAttempts: true,
       totpLockedUntil: true,
       wallpaperParallax: true,
@@ -32,6 +31,13 @@ export default defineEventHandler(async (event) => {
     },
   });
 
+  // Filter in the database so the pending secrets are never loaded here.
+  const pendingUsers = await prisma.user.findMany({
+    where: { totpEnabled: false, totpPendingSecret: { not: null } },
+    select: { id: true },
+  });
+  const pendingUserIds = new Set(pendingUsers.map((user) => user.id));
+
   const now = new Date();
 
   return users.map((user) => ({
@@ -45,7 +51,7 @@ export default defineEventHandler(async (event) => {
     // Only expose status flags here, never the TOTP secrets themselves.
     twoFactor: {
       enabled: user.totpEnabled,
-      setupPending: !user.totpEnabled && !!user.totpPendingSecret,
+      setupPending: pendingUserIds.has(user.id),
       failedAttempts: user.totpFailedAttempts,
       lockedUntil:
         user.totpLockedUntil && user.totpLockedUntil > now

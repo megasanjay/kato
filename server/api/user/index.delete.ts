@@ -29,12 +29,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "User not found" });
   }
 
-  if (!(await verifyUserPassword(user.password, body.data.password))) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: "Password is incorrect",
-    });
-  }
+  await confirmCurrentPassword(user, body.data.password);
 
   if (user.totpEnabled) {
     await verifyUserOtp(user, body.data.code ?? "");

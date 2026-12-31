@@ -38,12 +38,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  if (!(await verifyUserPassword(user.password, body.data.currentPassword))) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: "Current password is incorrect",
-    });
-  }
+  await confirmCurrentPassword(
+    user,
+    body.data.currentPassword,
+    "Current password is incorrect",
+  );
 
   // Checked before the code, which only works once.
   await rejectBreachedPassword(body.data.newPassword);

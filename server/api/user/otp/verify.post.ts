@@ -17,7 +17,12 @@ export default defineEventHandler(async (event) => {
 
   const user = await prisma.user.findUnique({
     where: { id: sessionUser.id },
-    select: { id: true, totpEnabled: true, totpPendingSecret: true },
+    select: {
+      id: true,
+      totpEnabled: true,
+      totpPendingSecret: true,
+      totpLockedUntil: true,
+    },
   });
 
   if (!user) {
@@ -38,9 +43,13 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  assertTotpNotLocked(user);
+
   const step = matchTotpStep(user.totpPendingSecret, body.data.code);
 
   if (step === null) {
+    await recordTotpFailure(user.id);
+
     throw createError({
       statusCode: 401,
       statusMessage: "That code didn't match. Check your app and try again.",

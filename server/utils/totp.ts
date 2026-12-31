@@ -129,6 +129,35 @@ export function matchTotpStep(
   return null;
 }
 
+/** Throw a 429 while the user is locked out after repeated wrong codes. */
+export function assertTotpNotLocked(user: { totpLockedUntil: Date | null }) {
+  if (user.totpLockedUntil && user.totpLockedUntil > new Date()) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: "Too many incorrect codes. Try again in a few minutes.",
+    });
+  }
+}
+
+/** Count a wrong code, locking the user out once they reach the limit. */
+export async function recordTotpFailure(userId: string) {
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { totpFailedAttempts: { increment: 1 } },
+    select: { totpFailedAttempts: true },
+  });
+
+  if (updated.totpFailedAttempts >= MAX_FAILED_ATTEMPTS) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        totpFailedAttempts: 0,
+        totpLockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000),
+      },
+    });
+  }
+}
+
 type OtpUser = {
   id: string;
   totpEnabled: boolean;
@@ -150,31 +179,12 @@ export async function verifyUserOtp(user: OtpUser, code: string) {
     });
   }
 
-  if (user.totpLockedUntil && user.totpLockedUntil > new Date()) {
-    throw createError({
-      statusCode: 429,
-      statusMessage: "Too many incorrect codes. Try again in a few minutes.",
-    });
-  }
+  assertTotpNotLocked(user);
 
   const step = matchTotpStep(user.totpSecret, code, user.totpLastUsedStep);
 
   if (step === null) {
-    const updated = await prisma.user.update({
-      where: { id: user.id },
-      data: { totpFailedAttempts: { increment: 1 } },
-      select: { totpFailedAttempts: true },
-    });
-
-    if (updated.totpFailedAttempts >= MAX_FAILED_ATTEMPTS) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          totpFailedAttempts: 0,
-          totpLockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000),
-        },
-      });
-    }
+    await recordTotpFailure(user.id);
 
     throw createError({
       statusCode: 401,
