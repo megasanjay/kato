@@ -58,8 +58,13 @@ for (const [net, prefix] of [
   blockedAddresses.addSubnet(net, prefix, "ipv4");
 }
 for (const [net, prefix] of [
-  ["::", 128],
-  ["::1", 128],
+  // These four embed an IPv4 address, which BlockList doesn't check against the
+  // IPv4 rules above. Blocking NAT64 means feeds can't load on an IPv6-only host
+  // that relies on it.
+  ["::", 96], // IPv4-compatible (deprecated), plus :: and ::1.
+  ["64:ff9b::", 96], // NAT64.
+  ["64:ff9b:1::", 48], // Local-use NAT64.
+  ["2002::", 16], // 6to4.
   ["fc00::", 7],
   ["fe80::", 10],
   ["ff00::", 8],
@@ -70,14 +75,9 @@ for (const [net, prefix] of [
 const isBlockedAddress = (address: string): boolean => {
   const family = isIP(address);
 
-  if (family === 6) {
-    // IPv4-mapped IPv6 (::ffff:127.0.0.1) - check the embedded IPv4 address.
-    const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-
-    if (mapped) return blockedAddresses.check(mapped[1]!, "ipv4");
-
-    return blockedAddresses.check(address, "ipv6");
-  }
+  // BlockList applies the IPv4 rules to IPv4-mapped IPv6 addresses itself, in
+  // both forms (::ffff:127.0.0.1 and ::ffff:7f00:1).
+  if (family === 6) return blockedAddresses.check(address, "ipv6");
 
   return family === 4 ? blockedAddresses.check(address, "ipv4") : true;
 };
