@@ -62,9 +62,10 @@ const greeting = computed(() => {
       </p>
 
       <!-- w-0 min-w-full: wraps to the clock's width instead of widening it.
-           Short windows have no room for it above the bottom left tabs. -->
+           Shorter windows have no room for it above the bottom left tabs, even
+           with those lowered (see pages/index.vue). -->
       <MainAffirmations
-        class="mt-1 line-clamp-3 w-0 min-w-full [@media(max-height:56rem)]:hidden"
+        class="mt-1 line-clamp-3 w-0 min-w-full [@media(max-height:45rem)]:hidden"
       />
     </div>
   </div>
