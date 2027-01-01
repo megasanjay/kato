@@ -190,18 +190,6 @@ onBeforeUnmount(() => {
 .bottom-right {
   grid-area: 7 / 8 / 12 / 12;
 }
-
-/* Short windows need the room for the affirmation under the clock. Both corners
-   move so they stay level, and 2.75rem keeps the tab buttons, which hang below
-   the panel, off the window's edge. */
-@media (max-height: 50rem) {
-  .bottom-left,
-  .bottom-right {
-    position: relative;
-    top: max(0px, 100vh / 12 - 2.75rem);
-  }
-}
-
 .top-left {
   grid-area: 2 / 2 / 7 / 7;
 }

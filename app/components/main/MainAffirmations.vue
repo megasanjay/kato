@@ -1,4 +1,17 @@
 <script setup lang="ts">
+// The greeting with the day's affirmation under it. Short windows only have room
+// for one above the bottom left tabs, so there they take turns in the same spot.
+import {
+  useMediaQuery,
+  usePreferredReducedMotion,
+  useTimeoutFn,
+} from "@vueuse/core";
+
+defineProps<{ greeting: string }>();
+
+const GREETING_MS = 6_000;
+const AFFIRMATION_MS = 20_000;
+
 const now = useNow();
 
 // Follows the user's clock, so a tab left open overnight gets the new day's.
@@ -19,15 +32,82 @@ watch(today, async (date) => {
 
   affirmation.value = parsed?.affirmation ?? "";
 });
+
+// ---- Taking turns ----
+
+const isShort = useMediaQuery("(max-height: 56rem)");
+const reducedMotion = usePreferredReducedMotion();
+
+const showAffirmation = ref(false);
+
+const { start, stop } = useTimeoutFn(
+  () => {
+    showAffirmation.value = !showAffirmation.value;
+  },
+  () => (showAffirmation.value ? AFFIRMATION_MS : GREETING_MS),
+  { immediate: false },
+);
+
+const takingTurns = computed(() => isShort.value && !!affirmation.value);
+
+watch(
+  [takingTurns, showAffirmation],
+  () => {
+    stop();
+
+    if (!takingTurns.value) {
+      showAffirmation.value = false;
+      return;
+    }
+
+    // With reduced motion it changes once, then stays on the affirmation.
+    if (showAffirmation.value && reducedMotion.value === "reduce") return;
+
+    start();
+  },
+  { immediate: true },
+);
+
+const greetingHidden = computed(
+  () => takingTurns.value && showAffirmation.value,
+);
+const affirmationHidden = computed(
+  () => takingTurns.value && !showAffirmation.value,
+);
+
+const HIDDEN_CLASS = "opacity-0 blur-sm";
 </script>
 
 <template>
-  <Transition name="fast-fade-blur">
+  <div :class="{ grid: isShort }">
+    <!-- Hidden with opacity, so the spot keeps its height between turns. -->
     <p
-      v-if="affirmation"
-      class="text-fg/80 text-base leading-snug font-light tracking-tight text-balance lg:text-lg"
+      class="text-fg/90 text-base font-medium tracking-tight transition-[opacity,filter] duration-700 ease-in-out lg:text-lg"
+      :class="[
+        isShort && 'col-start-1 row-start-1',
+        greetingHidden && HIDDEN_CLASS,
+      ]"
+      :aria-hidden="greetingHidden"
     >
-      {{ affirmation }}
+      {{ greeting }}
     </p>
-  </Transition>
+
+    <!-- w-0 keeps it from widening the clock. It wraps to the clock's width, but
+         runs wider in short windows to take fewer lines. -->
+    <Transition name="fast-fade-blur">
+      <p
+        v-if="affirmation"
+        class="text-fg/80 line-clamp-3 w-0 text-base leading-snug font-light tracking-tight text-balance transition-[opacity,filter] duration-700 ease-in-out lg:text-lg"
+        :class="[
+          isShort
+            ? 'col-start-1 row-start-1 min-w-[max(100%,26rem)]'
+            : 'mt-1 min-w-full',
+          affirmationHidden && HIDDEN_CLASS,
+        ]"
+        :aria-hidden="affirmationHidden"
+      >
+        {{ affirmation }}
+      </p>
+    </Transition>
+  </div>
 </template>

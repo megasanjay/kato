@@ -57,16 +57,7 @@ const greeting = computed(() => {
       v-if="!compact"
       class="home-rise border-fg/20 mt-5 border-t pt-5 [--rise-delay:160ms] [text-shadow:0_1px_8px_var(--wallpaper-shadow)]"
     >
-      <p class="text-fg/90 text-base font-medium tracking-tight lg:text-lg">
-        {{ greeting }}
-      </p>
-
-      <!-- w-0 min-w-full: wraps to the clock's width instead of widening it.
-           Shorter windows have no room for it above the bottom left tabs, even
-           with those lowered (see pages/index.vue). -->
-      <MainAffirmations
-        class="mt-1 line-clamp-3 w-0 min-w-full [@media(max-height:45rem)]:hidden"
-      />
+      <MainAffirmations :greeting="greeting" />
     </div>
   </div>
 </template>
