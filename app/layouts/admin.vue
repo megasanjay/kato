@@ -28,6 +28,12 @@ const items = computed<NavigationMenuItem[][]>(() => [
       active: isActive("/admin/wallpaper"),
     },
     {
+      label: "Affirmations",
+      icon: "material-symbols:format-quote",
+      to: "/admin/affirmations",
+      active: isActive("/admin/affirmations"),
+    },
+    {
       label: "Users",
       icon: "material-symbols:group",
       to: "/admin/users",
