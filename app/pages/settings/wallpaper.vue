@@ -218,7 +218,7 @@ const dateLabel = (date: string) =>
       <USwitch
         v-model="seasonalEffectsEnabled"
         label="Seasonal effects"
-        description="Adds a subtle touch to the home wallpaper at certain times of year: fireflies on summer evenings, leaves in autumn and snow in December."
+        description="Adds a subtle touch to the home page at certain times of year: fireflies on summer evenings, leaves in autumn, snow in December and a special greeting on holidays."
       />
     </UCard>
 

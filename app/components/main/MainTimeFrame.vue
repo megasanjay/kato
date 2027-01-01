@@ -14,13 +14,18 @@ const weekday = computed(() => now.value.format("dddd"));
 const formattedDate = computed(() => now.value.format("MMMM D"));
 
 const { user } = useUserSession();
+const { preferences } = useUserPreferences();
 
 const greeting = computed(() => {
   const hour = now.value.hour();
   const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const holiday = preferences.value.seasonalEffects
+    ? holidayGreetingAt(now.value)
+    : null;
   const name = user.value?.firstName || user.value?.username;
+  const text = name ? `Good ${timeOfDay}, ${name}` : `Good ${timeOfDay}`;
 
-  return name ? `Good ${timeOfDay}, ${name}` : `Good ${timeOfDay}`;
+  return holiday ? `${text}. ${holiday}!` : text;
 });
 </script>
 

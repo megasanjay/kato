@@ -92,16 +92,17 @@ const HIDDEN_CLASS = "opacity-0 blur-sm";
       {{ greeting }}
     </p>
 
-    <!-- w-0 keeps it from widening the clock. It wraps to the clock's width, but
-         runs wider in short windows to take fewer lines. -->
+    <!-- It must not widen the clock's block, which sets the divider's length. So
+         it wraps to that width (w-0 min-w-full), or in short windows runs past
+         it to take fewer lines, with a negative margin cancelling its width. -->
     <Transition name="fast-fade-blur">
       <p
         v-if="affirmation"
-        class="text-fg/80 line-clamp-3 w-0 text-base leading-snug font-light tracking-tight text-balance transition-[opacity,filter] duration-700 ease-in-out lg:text-lg"
+        class="text-fg/80 line-clamp-3 text-base leading-snug font-light tracking-tight text-balance transition-[opacity,filter] duration-700 ease-in-out lg:text-lg"
         :class="[
           isShort
-            ? 'col-start-1 row-start-1 min-w-[max(100%,26rem)]'
-            : 'mt-1 min-w-full',
+            ? 'col-start-1 row-start-1 -mr-104 w-104'
+            : 'mt-1 w-0 min-w-full',
           affirmationHidden && HIDDEN_CLASS,
         ]"
         :aria-hidden="affirmationHidden"

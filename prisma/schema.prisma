@@ -105,7 +105,7 @@ model User {
   // Preferences (GET/PATCH /api/user/preferences).
   // Depth parallax on the home page wallpaper.
   wallpaperParallax Boolean @default(true)
-  // Seasonal effects on the home page wallpaper, e.g. snow in December.
+  // Seasonal touches on the home page, e.g. snow in December and holiday greetings.
   seasonalEffects   Boolean @default(true)
 
   createdAt DateTime @default(now())
